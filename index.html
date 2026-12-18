@@ -390,10 +390,75 @@
             background: #FFFBF0; border: 2px solid #9AC8EC; border-radius: 14px; padding: 3px 14px; margin-top: 6px;
         }
 
-        .play-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
-        .play-row canvas { display: block; width: 54px; height: 60px; }
-        .action-btn.big { font-size: 32px; padding: 11px 40px; background: #62B867; box-shadow: 0 6px 0 #3E8B43, 0 10px 18px rgba(43, 78, 132, 0.18); }
-        .action-btn.big span { font-size: 25px; }
+        .play-row { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 10px; margin-top: 10px; }
+        .play-row canvas { display: block; width: 54px; height: 60px; flex: none; }
+        .play-row .action-btn.secondary { font-size: 21px; padding: 10px 20px; white-space: nowrap; }
+        .action-btn.big { font-size: 32px; padding: 11px 34px; background: #62B867; box-shadow: 0 6px 0 #3E8B43, 0 10px 18px rgba(43, 78, 132, 0.18); white-space: nowrap; }
+        .action-btn.big span { font-size: 24px; }
+
+        /* --- Mini-giochi degli episodi --- */
+        #minigames-menu-screen .end-card { padding: 24px 34px; max-width: 780px; }
+        .mg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 10px 0 18px; width: 100%; }
+        .mg-card-btn {
+            font-family: 'Fredoka', 'Chewy', cursive;
+            text-align: left;
+            background: #FFFDF5;
+            border: 4px solid #6BA6DE;
+            border-radius: 22px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #4C86BD, 0 8px 16px rgba(43, 78, 132, 0.14);
+            transition: transform 0.15s, box-shadow 0.15s;
+            min-width: 290px;
+        }
+        .mg-card-btn:hover { transform: translateY(-3px); }
+        .mg-card-btn:active { transform: translateY(2px); }
+        .mg-card-emoji { font-size: 46px; line-height: 1; flex: none; }
+        .mg-card-text { display: flex; flex-direction: column; gap: 2px; }
+        .mg-card-text b { font-size: 24px; color: #2B4E84; font-weight: 700; line-height: 1.05; }
+        .mg-card-text small { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 13px; color: #6B7B93; }
+
+        #minigame-screen { padding: 0; background: #FFFBF0; z-index: 30; transition: none; }
+        #minigameCanvas { display: block; width: 1026px; height: 702px; touch-action: none; cursor: pointer; }
+        #mg-hud {
+            position: absolute; top: 12px; left: 16px; right: 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            pointer-events: none; z-index: 32; gap: 10px;
+        }
+        #mg-hud .hud-panel { pointer-events: none; font-size: 20px; padding: 5px 16px; }
+        #mg-hud button.hud-panel { pointer-events: auto; cursor: pointer; }
+        #mg-controls {
+            position: absolute; bottom: 14px; left: 20px; right: 20px;
+            display: flex; justify-content: center; align-items: center; gap: 14px;
+            z-index: 32; pointer-events: none;
+        }
+        .mg-ctrl-btn {
+            pointer-events: auto;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
+            font-size: 26px;
+            color: #FFFDF5;
+            border: 4px solid #FFFBF0;
+            border-radius: 50px;
+            padding: 12px 28px;
+            min-width: 82px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.08s;
+        }
+        .mg-ctrl-btn.wide { min-width: 240px; font-size: 28px; padding: 13px 36px; }
+        .mg-ctrl-btn:active { transform: translateY(3px) scale(0.97); }
+        #mg-card { min-width: 420px; max-width: 600px; }
+        .mg-card-icon { font-size: 62px; line-height: 1; margin-bottom: 6px; }
+        .mg-ep-pill {
+            font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 16px;
+            color: #FFFDF5; background: #F5A13B; border: 3px solid #FFFBF0;
+            border-radius: 999px; padding: 4px 16px; margin-top: 6px;
+            box-shadow: 0 3px 0 #CE7A18;
+        }
 
         .end-title.small { font-size: 38px; margin-bottom: 12px; }
         #levels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 18px; }
@@ -497,9 +562,35 @@
             <div class="play-row">
                 <canvas id="preview-bandit" width="108" height="120"></canvas>
                 <button class="action-btn big" type="button" onclick="Menu.play()">▶ <span id="play-level">GIOCA</span></button>
+                <button id="minigames-btn" class="action-btn secondary" type="button" onclick="Menu.openMiniGames()">🎮 Mini-giochi</button>
                 <button id="levels-btn" class="action-btn secondary" type="button" onclick="Menu.openLevels()">🗺️ Livelli</button>
                 <canvas id="preview-chilli" width="108" height="120"></canvas>
             </div>
+        </div>
+
+        <div id="minigames-menu-screen" class="overlay-screen hidden">
+            <div class="end-card">
+                <div class="end-title small">Mini-giochi di Bluey</div>
+                <p class="subtitle" style="background:none;border:none;box-shadow:none;padding:0;margin:0 0 8px 0;">Gioca quando vuoi alle puntate più divertenti!</p>
+                <div id="minigames-grid" class="mg-grid"></div>
+                <button class="action-btn secondary" type="button" onclick="Menu.closeMiniGames()">Indietro</button>
+            </div>
+        </div>
+
+        <div id="minigame-screen" class="overlay-screen hidden">
+            <canvas id="minigameCanvas" width="1026" height="702"></canvas>
+            <div id="mg-hud">
+                <div class="hud-group">
+                    <div id="mg-title" class="hud-panel">🎮 Mini-gioco</div>
+                </div>
+                <div class="hud-group">
+                    <div class="hud-panel lvl-pill">⏱ <span id="mg-timer">20s</span></div>
+                    <div class="hud-panel">⭐ <span id="mg-score">0</span></div>
+                    <button class="hud-panel" type="button" aria-label="Chiudi mini-gioco" onclick="MiniGames.close(true)">✖</button>
+                </div>
+            </div>
+            <div id="mg-controls"></div>
+            <div id="mg-card" class="end-card hidden" style="position:absolute;z-index:35;"></div>
         </div>
 
         <div id="levels-screen" class="overlay-screen hidden">
@@ -517,7 +608,8 @@
                 <p id="lvl-sub" class="subtitle" style="background:none; padding:0;"></p>
                 <div id="lvl-reward" class="reward"></div>
                 <div class="btn-group" style="margin-top: 20px; gap: 20px;">
-                    <button id="lvl-next" class="action-btn" type="button" onclick="Game.advance()">Avanti ➜</button>
+                    <button id="lvl-next" class="action-btn" type="button" onclick="Game.nextFromLevelScreen()">Avanti ➜</button>
+                    <button id="lvl-skip-mg" class="action-btn secondary hidden" type="button" onclick="Game.advance()">Salta ➜</button>
                     <button class="action-btn secondary" type="button" onclick="Game.showMenu()">Menu</button>
                 </div>
             </div>
@@ -556,6 +648,7 @@
 
     <script src="assets_bundle.js"></script>
     <script src="engine.js"></script>
+    <script src="minigames.js"></script>
     <script>
         /**
          * BLUEY: MUSICAL CHASE — True Pac-Man Mode
@@ -1084,7 +1177,7 @@
             hideOverlays() {
                 // a focused button must not react to later key presses (e.g. Space) while playing
                 if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-                ['menu-screen', 'end-screen', 'level-screen', 'pause-screen', 'levels-screen']
+                ['menu-screen', 'end-screen', 'level-screen', 'pause-screen', 'levels-screen', 'minigames-menu-screen', 'minigame-screen']
                     .forEach(id => document.getElementById(id).classList.add('hidden'));
             },
 
@@ -1519,9 +1612,37 @@
                     el.style.animationDelay = `${0.25 + i * 0.35}s`;
                     if (i < stars) { void el.offsetWidth; el.classList.add('on'); }
                 });
-                document.getElementById('lvl-reward').innerText = gotHeart ? '+1 ❤️ cuore in regalo!' : '';
-                document.getElementById('lvl-next').innerText = isFinal ? 'Continua ➜' : 'Avanti ➜';
+                const mgId = window.MiniGames ? MiniGames.forCompletedLevel(this.level) : null;
+                const mgMeta = mgId ? MiniGames.LIST.find(m => m.id === mgId) : null;
+                const parts = [];
+                if (gotHeart) parts.push('+1 ❤️ cuore in regalo!');
+                if (mgMeta) parts.push(`Mini-gioco sbloccato: ${mgMeta.icon} ${mgMeta.title}!`);
+                document.getElementById('lvl-reward').innerText = parts.join(' · ');
+                document.getElementById('lvl-next').innerText = mgMeta ? `🎮 ${mgMeta.title} ➜` : (isFinal ? 'Continua ➜' : 'Avanti ➜');
+                document.getElementById('lvl-skip-mg').classList.toggle('hidden', !mgMeta);
                 document.getElementById('level-screen').classList.remove('hidden');
+            },
+
+            nextFromLevelScreen() {
+                if (!this.active || this.mode !== 'levelDone') return;
+                const mgId = window.MiniGames ? MiniGames.forCompletedLevel(this.level) : null;
+                if (mgId && window.MiniGames) {
+                    document.getElementById('level-screen').classList.add('hidden');
+                    MiniGames.open(mgId, {
+                        fromCampaign: true,
+                        onFinish: res => {
+                            if (res && res.stars > 0) {
+                                this.score += res.score;
+                                Profile.data.totalDots += res.stars;
+                                Profile.save();
+                            }
+                            this.advance();
+                            if (AudioSys.isOn) AudioSys.start();
+                        }
+                    });
+                    return;
+                }
+                this.advance();
             },
 
             advance() {
@@ -1828,6 +1949,44 @@
 
             closeLevels() {
                 document.getElementById('levels-screen').classList.add('hidden');
+            },
+
+            openMiniGames() {
+                const grid = document.getElementById('minigames-grid');
+                if (!grid || !window.MiniGames) return;
+                grid.innerHTML = '';
+                MiniGames.LIST.forEach(mg => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.id = 'mg-btn-' + mg.id;
+                    b.className = 'mg-card-btn';
+                    b.style.borderColor = mg.accent;
+                    b.style.boxShadow = `0 5px 0 ${mg.accent}, 0 8px 16px rgba(43, 78, 132, 0.14)`;
+                    b.innerHTML = `<span class="mg-card-emoji">${mg.icon}</span><span class="mg-card-text"><b>${mg.title}</b><small>${mg.episode}</small></span>`;
+                    b.addEventListener('click', () => {
+                        stopMenuLoop();
+                        document.getElementById('minigames-menu-screen').classList.add('hidden');
+                        MiniGames.open(mg.id, {
+                            fromCampaign: false,
+                            onFinish: res => {
+                                if (res && res.stars > 0) {
+                                    Profile.data.totalDots += res.stars;
+                                    Profile.save();
+                                    Menu.refresh();
+                                }
+                                document.getElementById('minigames-menu-screen').classList.remove('hidden');
+                                startMenuLoop();
+                            }
+                        });
+                    });
+                    grid.appendChild(b);
+                });
+                document.getElementById('minigames-menu-screen').classList.remove('hidden');
+            },
+
+            closeMiniGames() {
+                document.getElementById('minigames-menu-screen').classList.add('hidden');
+                startMenuLoop();
             }
         };
 
@@ -1925,21 +2084,26 @@
         }
 
         window.addEventListener('keydown', e => {
+            if (window.MiniGames && MiniGames.isOpen()) {
+                MiniGames.handleKey(e);
+                return;
+            }
             const key = e.key.toLowerCase();
             if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key) && !e.target.closest('button')) {
                 e.preventDefault();
             }
 
             if (key === 'p' || key === 'escape') {
-                if (isShown('levels-screen')) Menu.closeLevels();
+                if (isShown('minigames-menu-screen')) Menu.closeMiniGames();
+                else if (isShown('levels-screen')) Menu.closeLevels();
                 else Game.togglePause();
                 return;
             }
             if ((key === 'enter' || key === ' ') && !e.repeat) {
-                if (isShown('level-screen')) Game.advance();
+                if (isShown('level-screen')) Game.nextFromLevelScreen();
                 else if (isShown('pause-screen')) Game.togglePause();
                 else if (isShown('end-screen')) Game.retry();
-                else if (isShown('menu-screen') && !isShown('levels-screen') && !e.target.closest('.action-btn, .lvl-btn')) {
+                else if (isShown('menu-screen') && !isShown('levels-screen') && !isShown('minigames-menu-screen') && !e.target.closest('.action-btn, .lvl-btn, .mg-card-btn')) {
                     e.preventDefault();
                     Menu.play();
                 }
