@@ -462,8 +462,8 @@
             </div>
         </div>
 
-        <!-- 19x13 Pac-Man Grid @ 150px/tile = 2850x1950 Ultra-HD -->
-        <canvas id="gameCanvas" width="2850" height="1950"></canvas>
+        <!-- 19x13 Pac-Man Grid @ 100px/tile = 1900x1300 Storybook Watercolor -->
+        <canvas id="gameCanvas" width="1900" height="1300"></canvas>
 
         <div id="menu-screen" class="overlay-screen">
             <canvas id="menu-bg-canvas" width="1026" height="702"></canvas>
@@ -554,7 +554,6 @@
         <button type="button" data-d="right" aria-label="Destra">▶</button>
     </div>
 
-    <script src="lib/three.min.js"></script>
     <script src="assets_bundle.js"></script>
     <script src="engine.js"></script>
     <script>
@@ -899,7 +898,7 @@
             bonus: { active: false, x: 9, y: 8, timer: 0 },
 
             tunnelRow: 6,
-            tileSize: 150,
+            tileSize: 100,
 
             // 19x13 maze: 0 = corridor + star, 1 = 2.5D hedge wall, 2 = empty corridor (warp/spawn/bonus),
             // 3 = corner Magic Xylophone, 4 = center cubby house, 5 = garden gate (9,4). Built per level.
@@ -1035,7 +1034,8 @@
 
                 const boost = Math.min(0.022, (this.level - 1) * 0.003);
                 const cm = this.charMod || CHAR_MODS.BLUEY;
-                const sp = this.diff.speed * cm.enemySpeedMult;
+                const effSpeedMult = (cm.enemySpeedMult > 1 && this.diffKey === 'facile') ? 1.0 : cm.enemySpeedMult;
+                const sp = this.diff.speed * effSpeedMult;
                 const defs = [
                     {
                         x: 8, y: 5, tx: 8, ty: 5,
@@ -1117,6 +1117,10 @@
                     this.rafId = null;
                 }
                 stopMenuLoop();
+
+                this.ctx = this.canvas.getContext('2d');
+                this.ctx.imageSmoothingEnabled = true;
+                this.ctx.imageSmoothingQuality = 'high';
 
                 const normalized = (char || 'Bluey').trim();
                 this.playerChar = normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
@@ -1384,7 +1388,8 @@
 
                             let choice = valid[0];
                             if (valid.length > 1) {
-                                const turnChance = Math.max(0.02, this.diff.randomTurn + ((this.charMod && this.charMod.randomTurnBonus) || 0));
+                                const rBonus = (this.charMod && (this.charMod.randomTurnBonus < 0 && this.diffKey === 'facile' ? 0 : this.charMod.randomTurnBonus)) || 0;
+                                const turnChance = Math.max(0.02, this.diff.randomTurn + rBonus);
                                 if (en.mode === 'frightened' && Math.random() < 0.25) {
                                     choice = valid[1];
                                 } else if (en.mode === 'normal' && Math.random() < turnChance) {
@@ -1699,7 +1704,8 @@
             },
 
             render() {
-                GfxEngine.renderFrame(null, this);
+                this.ctx = this.ctx || this.canvas.getContext('2d');
+                GfxEngine.renderFrame(this.ctx, this);
             },
 
             // Fixed-step loop: logic always advances 60 times per real second,
