@@ -109,6 +109,102 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   const prof = await page.evaluate(() => Profile.data);
   check(prof.finished === true && prof.unlocked === 13 && Object.keys(prof.stars).length === 12, 'progressi salvati: 12 livelli con stelle, gioco finito');
 
+  // 5. Mini-giochi autonomi tra un mondo e l'altro
+  const mgMap = await page.evaluate(() => ({
+    l3: MiniGames.forCompletedLevel(3),
+    l6: MiniGames.forCompletedLevel(6),
+    l9: MiniGames.forCompletedLevel(9),
+    l12: MiniGames.forCompletedLevel(12),
+    others: [1, 2, 4, 5].map(l => MiniGames.forCompletedLevel(l))
+  }));
+  check(mgMap.l3 === 'dance' && mgMap.l6 === 'unicorse' && mgMap.l9 === 'floss' && mgMap.l12 === 'bins' && mgMap.others.every(x => x === null),
+    'mini-giochi mappati dopo i livelli 3, 6, 9 e 12 (e null altrove)');
+
+  const mgMenu = await page.evaluate(() => {
+    Game.showMenu();
+    document.getElementById('minigames-btn').click();
+    const shown = !document.getElementById('minigames-menu-screen').classList.contains('hidden');
+    const ids = ['dance', 'unicorse', 'floss', 'bins'].map(id => !!document.getElementById('mg-btn-' + id));
+    const active = Game.active;
+    Menu.closeMiniGames();
+    return { shown, count: ids.filter(Boolean).length, active };
+  });
+  check(mgMenu.shown && mgMenu.count === 4 && mgMenu.active === false,
+    `menu mini-giochi aperto da pulsante principale con ${mgMenu.count}/4 giochi (Game.active=${mgMenu.active})`);
+
+  const mgRun = await page.evaluate(() => {
+    const snap = () => JSON.stringify({ active: Game.active, score: Game.score, level: Game.level, mode: Game.mode });
+    const before = snap();
+    const results = [];
+    for (const mg of MiniGames.LIST) {
+      let cbRes = null;
+      MiniGames.open(mg.id, { autoStart: true, fromCampaign: false, onFinish: r => { cbRes = r; } });
+      for (let i = 0; i < 6; i++) {
+        if (mg.id === 'dance') MiniGames.triggerAction('dance');
+        else if (mg.id === 'unicorse') MiniGames.triggerAction('hit');
+        else if (mg.id === 'floss') MiniGames.triggerAction(i % 2 === 0 ? 'left' : 'right');
+        else if (mg.id === 'bins') MiniGames.triggerAction('bin' + (i % 3));
+        MiniGames.step(1 / 60);
+        MiniGames.render();
+      }
+      const fin = MiniGames.finish();
+      MiniGames.close(false);
+      results.push({ id: mg.id, stars: fin.stars, score: fin.score, cbOk: cbRes && cbRes.stars === fin.stars && !cbRes.skipped });
+    }
+    return { results, unchanged: before === snap() };
+  });
+  check(mgRun.unchanged && mgRun.results.length === 4 && mgRun.results.every(r => r.stars > 0 && r.score > 0 && r.cbOk),
+    `tutti i 4 mini-giochi funzionano in autonomia senza toccare Game (${mgRun.results.map(r => r.id + ':' + r.stars + '★').join(', ')})`);
+
+  const mgBridge = await page.evaluate(() => {
+    Profile.data.totalDots = 0;
+    Game.start('BINGO', 3);
+    const scoreBefore = Game.score;
+    Game.completeLevel();
+    const skipShownL3 = !document.getElementById('lvl-skip-mg').classList.contains('hidden');
+    Game.nextFromLevelScreen();
+    const openedId = MiniGames.activeId;
+    MiniGames.startActive();
+    MiniGames.triggerAction('dance');
+    MiniGames.step(1 / 60);
+    const fin = MiniGames.finish();
+    MiniGames.close(false);
+    return {
+      skipShownL3,
+      openedId,
+      bonusStars: fin.stars,
+      scoreDelta: Game.score - scoreBefore,
+      dotsAfter: Profile.data.totalDots,
+      nextLevel: Game.level,
+      nextWorld: Game.world.name,
+      mode: Game.mode
+    };
+  });
+  check(mgBridge.skipShownL3 && mgBridge.openedId === 'dance' && mgBridge.bonusStars > 0 &&
+    mgBridge.scoreDelta === mgBridge.bonusStars * 25 && mgBridge.dotsAfter === mgBridge.bonusStars &&
+    mgBridge.nextLevel === 4 && mgBridge.nextWorld === 'Giardino al tramonto' && mgBridge.mode === 'play',
+    `ponte campagna dopo liv 3: ${mgBridge.openedId} -> +${mgBridge.bonusStars}★ -> liv ${mgBridge.nextLevel} (${mgBridge.nextWorld})`);
+
+  const mgSkip = await page.evaluate(() => {
+    Game.start('BINGO', 1);
+    Game.completeLevel();
+    const skipHiddenL1 = document.getElementById('lvl-skip-mg').classList.contains('hidden');
+    Game.start('BINGO', 6);
+    const dotsBefore = Profile.data.totalDots;
+    Game.completeLevel();
+    Game.nextFromLevelScreen();
+    const openedId = MiniGames.activeId;
+    const closed = MiniGames.close(true);
+    const dotsAfter = Profile.data.totalDots;
+    const nextLevel = Game.level;
+    const nextWorld = Game.world.name;
+    Game.showMenu();
+    return { skipHiddenL1, openedId, skipped: closed.skipped, dotsUnchanged: dotsBefore === dotsAfter, nextLevel, nextWorld };
+  });
+  check(mgSkip.skipHiddenL1 && mgSkip.openedId === 'unicorse' && mgSkip.skipped && mgSkip.dotsUnchanged &&
+    mgSkip.nextLevel === 7 && mgSkip.nextWorld === 'Notte di lucciole',
+    `salto mini-gioco dopo liv 6: 0 bonus -> liv ${mgSkip.nextLevel} (${mgSkip.nextWorld}), tasto Salta nascosto al liv 1`);
+
   check(errors.length === 0, `nessun errore nella console${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();
   console.log(failed ? `\n${failed} controlli FALLITI` : '\nTutti i controlli sono passati');
