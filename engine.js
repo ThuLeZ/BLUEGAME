@@ -684,7 +684,9 @@
         noteTimer: 0,
         frostTimer: 0,
 
-        reset(worldW, worldH) {
+        fireflies: [],
+
+        reset(worldW, worldH, world) {
             const s = worldW / 1900;
             this.ground = [];
             this.foreground = [];
@@ -693,8 +695,10 @@
             this.noteTimer = 0;
             this.frostTimer = 0;
 
+            // Ambient particles depend on the world (day petals, sunset leaves, night fireflies, spring blossoms)
+            const ambient = (world && world.ambient) || { colors: ['#CE93D8', '#BA68C8'], count: 14, size: 1 };
             this.petals = [];
-            for (let i = 0; i < 14; i++) {
+            for (let i = 0; i < ambient.count; i++) {
                 this.petals.push({
                     x: Math.random() * worldW,
                     y: Math.random() * worldH,
@@ -702,9 +706,22 @@
                     vy: (12 + Math.random() * 16) * s,
                     rot: Math.random() * Math.PI * 2,
                     vrot: (Math.random() - 0.5) * 2.5,
-                    size: (5.5 + Math.random() * 3.5) * s,
+                    size: (5.5 + Math.random() * 3.5) * s * (ambient.size || 1),
                     phase: Math.random() * Math.PI * 2,
-                    color: i % 2 === 0 ? '#CE93D8' : '#BA68C8'
+                    color: ambient.colors[i % ambient.colors.length]
+                });
+            }
+
+            this.fireflies = [];
+            const ffCount = (world && world.fireflies) || 0;
+            for (let i = 0; i < ffCount; i++) {
+                this.fireflies.push({
+                    x: Math.random() * worldW,
+                    y: Math.random() * worldH,
+                    angle: Math.random() * Math.PI * 2,
+                    speed: (22 + Math.random() * 22) * s,
+                    phase: Math.random() * Math.PI * 2,
+                    scale: s
                 });
             }
 
@@ -774,6 +791,27 @@
             });
         },
 
+        spawnConfetti(x, y, count = 40, scale = 1.5) {
+            const colors = ['#FF5252', '#FFEB3B', '#40C4FF', '#69F0AE', '#FF80AB', '#B388FF', '#FFAB40'];
+            for (let i = 0; i < count; i++) {
+                const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+                const spd = (160 + Math.random() * 380) * scale;
+                this.foreground.push({
+                    kind: 'confetti',
+                    x: x + (Math.random() - 0.5) * 60 * scale,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd,
+                    r: (6 + Math.random() * 5) * scale,
+                    rot: Math.random() * Math.PI,
+                    life: 1.9,
+                    maxLife: 1.9,
+                    scale,
+                    color: colors[i % colors.length]
+                });
+            }
+        },
+
         spawnPopup(x, y, text, color = '#FF6F00', scale = 1.5) {
             this.popups.push({
                 x,
@@ -816,6 +854,10 @@
                 if (p.kind === 'burst' || p.kind === 'sparkle') {
                     p.vy += 200 * s * dt;
                     p.rot += 4 * dt;
+                } else if (p.kind === 'confetti') {
+                    p.vy += 520 * s * dt;
+                    p.vx *= 1 - Math.min(1, 1.4 * dt);
+                    p.rot += 7 * dt;
                 }
                 p.life -= dt;
                 return p.life > 0;
@@ -863,6 +905,17 @@
                 }
             });
 
+            this.fireflies.forEach(f => {
+                f.phase += dt * 2.4;
+                f.angle += Math.sin(f.phase * 0.7) * 1.6 * dt;
+                f.x += Math.cos(f.angle) * f.speed * dt;
+                f.y += Math.sin(f.angle) * f.speed * dt;
+                if (f.x < 0) f.x = worldW;
+                if (f.x > worldW) f.x = 0;
+                if (f.y < 0) f.y = worldH;
+                if (f.y > worldH) f.y = 0;
+            });
+
             this.butterflies.forEach(b => {
                 b.flapPhase += dt * 16;
                 b.angle += Math.sin(state.time * 1.3 + b.flapPhase * 0.05) * 1.2 * dt;
@@ -906,6 +959,23 @@
                 ctx.beginPath();
                 ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.restore();
+            });
+
+            this.fireflies.forEach(f => {
+                const glow = 0.45 + 0.55 * Math.abs(Math.sin(f.phase * 1.3));
+                const r = 26 * f.scale;
+                ctx.save();
+                ctx.globalAlpha = glow;
+                const g = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, r);
+                g.addColorStop(0, 'rgba(255, 249, 196, 0.95)');
+                g.addColorStop(0.35, 'rgba(255, 235, 59, 0.45)');
+                g.addColorStop(1, 'rgba(255, 235, 59, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                fillCircle(ctx, f.x, f.y, 3.2 * f.scale, '#FFFDE7');
                 ctx.restore();
             });
 
@@ -955,6 +1025,10 @@
                     ctx.lineTo(2, -9);
                     ctx.lineTo(8, -6);
                     ctx.stroke();
+                } else if (p.kind === 'confetti') {
+                    ctx.rotate(p.rot);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r);
                 } else if (p.kind === 'sparkle' || p.kind === 'frost') {
                     ctx.rotate(p.rot);
                     ctx.fillStyle = p.color;
@@ -1081,6 +1155,16 @@
             ctx.restore();
         },
 
+        // Colour mood of the current world (sunset glow, starry night, spring pink)
+        drawWorldTint(ctx, w, h, world) {
+            if (!world || !world.tint) return;
+            ctx.save();
+            ctx.globalCompositeOperation = world.tintMode || 'source-over';
+            ctx.fillStyle = world.tint;
+            ctx.fillRect(0, 0, w, h);
+            ctx.restore();
+        },
+
         drawPostFX(ctx, w, h, time, isPowerMode, powerRatio) {
             const s = w / 1900;
             const vig = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.38, w / 2, h / 2, Math.max(w, h) * 0.72);
@@ -1133,6 +1217,96 @@
 
     // --- 6. TV-SHOW-GRADE CHARACTER & ITEM RENDERERS ---
     const CharacterRenderer = {
+        // Head sits between y = -50 (top of the head) and y = -10; ears reach y = -79.
+        drawCostume(ctx, kind, by) {
+            ctx.save();
+            ctx.lineJoin = 'round';
+            if (kind === 'party') {
+                // Striped party hat with pom-pom, tilted a little
+                ctx.translate(4, -52 + by);
+                ctx.rotate(0.12);
+                ctx.fillStyle = '#FF7043';
+                ctx.strokeStyle = '#4E342E';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(-17, 0);
+                ctx.lineTo(0, -46);
+                ctx.lineTo(17, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#FFEB3B';
+                [[-9, -10, 3.5], [3, -22, 3], [-3, -32, 2.4], [9, -6, 3]].forEach(([x, y, r]) => fillCircle(ctx, x, y, r, '#FFEB3B'));
+                ctx.strokeStyle = '#4FC3F7';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(-12, -16);
+                ctx.lineTo(10, -22);
+                ctx.stroke();
+                fillCircle(ctx, 0, -48, 6, '#F8BBD0', '#4E342E', 2);
+            } else if (kind === 'crown') {
+                ctx.translate(0, -50 + by);
+                ctx.fillStyle = '#FFC107';
+                ctx.strokeStyle = '#8D6E00';
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(-22, 2);
+                ctx.lineTo(-24, -26);
+                ctx.lineTo(-11, -14);
+                ctx.lineTo(0, -32);
+                ctx.lineTo(11, -14);
+                ctx.lineTo(24, -26);
+                ctx.lineTo(22, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                fillCircle(ctx, 0, -8, 4.5, '#E91E63', '#8D6E00', 1.6);
+                fillCircle(ctx, -13, -6, 3, '#40C4FF', '#8D6E00', 1.4);
+                fillCircle(ctx, 13, -6, 3, '#69F0AE', '#8D6E00', 1.4);
+            } else if (kind === 'shades') {
+                ctx.fillStyle = '#212121';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.2;
+                fillRoundRect(ctx, -21, -42 + by, 19, 15, 6, '#212121', '#000000', 2.2);
+                fillRoundRect(ctx, 2, -42 + by, 19, 15, 6, '#212121', '#000000', 2.2);
+                ctx.beginPath();
+                ctx.moveTo(-2, -36 + by);
+                ctx.lineTo(2, -36 + by);
+                ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.55)';
+                ctx.fillRect(-18, -40 + by, 6, 2.6);
+                ctx.fillRect(5, -40 + by, 6, 2.6);
+            } else if (kind === 'flowers') {
+                const cols = ['#FF80AB', '#FFEB3B', '#CE93D8', '#FFFFFF', '#FF8A65', '#80DEEA'];
+                for (let i = 0; i < 7; i++) {
+                    const a = Math.PI + (Math.PI * (i + 0.5)) / 7;
+                    const fx = Math.cos(a) * 25;
+                    const fy = -46 + by + Math.sin(a) * 7;
+                    for (let p = 0; p < 5; p++) {
+                        const pa = (Math.PI * 2 * p) / 5;
+                        fillCircle(ctx, fx + Math.cos(pa) * 4.2, fy + Math.sin(pa) * 4.2, 3.2, cols[i % cols.length], '#4E342E', 0.9);
+                    }
+                    fillCircle(ctx, fx, fy, 2.4, '#FFF59D');
+                }
+            } else if (kind === 'bow') {
+                ctx.translate(-14, -54 + by);
+                ctx.fillStyle = '#EC407A';
+                ctx.strokeStyle = '#880E4F';
+                ctx.lineWidth = 2.2;
+                [-1, 1].forEach(sg => {
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(sg * 18, -11);
+                    ctx.lineTo(sg * 18, 11);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                });
+                fillCircle(ctx, 0, 0, 5.5, '#F48FB1', '#880E4F', 2);
+            }
+            ctx.restore();
+        },
+
         drawHeeler(ctx, type, animTime, opts = {}) {
             const {
                 mode = 'normal',
@@ -1468,6 +1642,11 @@
             drawArm(-40.5, -6 + by - armWave * 0.6);
             drawArm(29, -6 + by + armWave * 0.6);
 
+            // 10. Unlockable costume (only the player wears one)
+            if (opts.costume && !isFrightened) {
+                this.drawCostume(ctx, opts.costume, by);
+            }
+
             // Chattering chill sparkles in frightened mode
             if (isFrightened) {
                 const sp = [[-36, -54], [38, -46], [-42, 16]];
@@ -1666,17 +1845,20 @@
         worldW: 2850,
         worldH: 1950,
 
-        init(canvas, map, tileSize) {
+        world: null,
+
+        init(canvas, map, tileSize, world) {
+            this.world = world || null;
             this.worldW = map[0].length * tileSize;
             this.worldH = map.length * tileSize;
             this.baker.bakeLawn(map, tileSize);
             this.baker.bakeHedgeRows(map, tileSize);
-            this.particles.reset(this.worldW, this.worldH);
+            this.particles.reset(this.worldW, this.worldH, this.world);
             this.camera.reset();
         },
 
         reset() {
-            this.particles.reset(this.worldW, this.worldH);
+            this.particles.reset(this.worldW, this.worldH, this.world);
             this.camera.reset();
         },
 
@@ -1764,7 +1946,10 @@
                 draw: () => {
                     ctx.save();
                     ctx.translate(state.player.x * ts + ts / 2, state.player.y * ts + ts / 2 + 6 * s);
+                    // Brief friendly blink right after being caught (the player cannot be caught then)
+                    if (state.invuln > 0 && Math.floor(state.time * 10) % 2 === 0) ctx.globalAlpha = 0.45;
                     this.characters.drawHeeler(ctx, state.playerChar, state.time, {
+                        costume: state.costume,
                         mode: 'normal',
                         facing: state.player.facing,
                         isMoving: !!state.player.isMoving,
@@ -1806,8 +1991,26 @@
 
             // Stage 6: Restore camera & screen-space LightingFX
             ctx.restore();
-            this.lighting.drawSunbeams(ctx, w, h, state.time);
-            this.lighting.drawPostFX(ctx, w, h, state.time, state.powerTimer > 0, clamp(state.powerTimer / 7.0, 0, 1));
+            this.lighting.drawWorldTint(ctx, w, h, this.world);
+            if (this.world && this.world.night) {
+                // Warm lantern glow around the player so the night stays easy to read
+                const cam = this.camera;
+                const px = state.player.x * ts + ts / 2;
+                const py = state.player.y * ts + ts / 2;
+                const sx = w / 2 + (px - w / 2 - cam.x) * cam.zoom;
+                const sy = h / 2 + (py - h / 2 - cam.y) * cam.zoom;
+                const g = ctx.createRadialGradient(sx, sy, ts * 0.25, sx, sy, ts * 3.1);
+                g.addColorStop(0, 'rgba(255, 236, 170, 0.62)');
+                g.addColorStop(0.5, 'rgba(255, 226, 150, 0.26)');
+                g.addColorStop(1, 'rgba(255, 226, 150, 0)');
+                ctx.save();
+                ctx.globalCompositeOperation = 'screen';
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, w, h);
+                ctx.restore();
+            }
+            if (!this.world || !this.world.night) this.lighting.drawSunbeams(ctx, w, h, state.time);
+            this.lighting.drawPostFX(ctx, w, h, state.time, state.powerTimer > 0, clamp(state.powerTimer / (state.powerDuration || 7.0), 0, 1));
         },
 
         // --- 8. ILLUSTRATED ANIMATED MENU BACKDROP (Queenslander House + Jacaranda Tree) ---

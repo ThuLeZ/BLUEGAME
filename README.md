@@ -1,21 +1,36 @@
 # BLUEY: PAC-CHASE IN GIARDINO (`BLUEGAME`)
 
-Gioco arcade in stile **Pac-Man** ambientato nel giardino di casa Heeler, con grafica vettoriale **Ultra-HD 2.5D** su HTML5 Canvas e sintetizzatore musicale Web Audio.
-
-## Caratteristiche
-- **Scegli il tuo eroe**: gioca come **Bluey** o **Bingo**.
-- **Inseguitori Pac-Man AI**: scappa da **Papà Bandit** (inseguitore diretto) e **Mamma Chilli** (stratega d'imboscata) che escono dalla casetta centrale.
-- **Xilofoni Magici & Mega Pavlova**: raccogli le **Stelline-Biscotto** dorate (`+10`), usa gli **Xilofoni Magici** negli angoli (`+50`) per spaventare Bandit e Chilli e acchiapparli (`+200` / `+400`), e prendi la **Mega Pavlova** bonus (`+200`).
-- **Labirinto 19×13 con Warp Tunnel**: usa i tunnel laterali per attraversare il giardino da un lato all'altro, con 3 vite, progressione a livelli e record salvato localmente.
-- **Motore grafico 2.5D (`engine.js`)**: rendering `2850×1950`, siepi 2.5D continue con bordure, fiori, gnomi da giardino e palloncino di Keepy Uppy, lastricato illustrato, veranda con tappeto intrecciato, farfalle, petali di Jacaranda e fasci di luce solare.
-
-## Controlli
-- **Frecce direzionali** oppure **W A S D** per muoverti e girare agli incroci (con inversione istantanea a 180°).
-- **Pulsante Audio** in alto a destra (`🎵 ON` / `🔇 OFF`) per attivare o disattivare musica ed effetti sonori.
+Gioco arcade in stile **Pac-Man** ambientato nel giardino di casa Heeler, con grafica vettoriale 2.5D su HTML5 Canvas e musica sintetizzata con Web Audio. Pensato per bambini piccoli (dai 6 anni): partenza facile, niente morti "cattive", premi che invogliano a rigiocare.
 
 ## Come giocare
-Apri direttamente [`index.html`](index.html) in un browser moderno (oppure avvia un server HTTP locale nella cartella del progetto e visita `http://127.0.0.1:8765/`).
+Apri [`index.html`](index.html) in un browser moderno (nessuna installazione). Funziona anche su tablet e telefono.
+
+- **Muoversi**: frecce o **W A S D**; su schermo touch scorri con il dito o usa le frecce a schermo.
+- **Pausa**: tasto **P**, **Esc** o il pulsante ⏸. Il gioco si mette in pausa da solo se esci dalla scheda.
+- **Obiettivo**: raccogli tutte le **stelline** del labirinto. Gli **Xilofoni Magici** (negli angoli) fanno scappare Papà Bandit e Mamma Chilli: toccali per mandarli a casa. La **Mega Pavlova** dà punti extra.
+
+## Novità di questa versione
+- **12 livelli** in 4 mondi che cambiano atmosfera: giorno, tramonto, notte di lucciole (con lanterna intorno al giocatore) e primavera. 6 labirinti diversi; dopo il livello 12 si continua senza fine.
+- **Difficoltà Facile (predefinita) e Normale.** In Facile: 5 cuori, inseguitori più lenti e a volte distratti, potere dello xilofono più lungo, un solo inseguitore nei primi 2 livelli, 3 secondi di protezione dopo essere stati presi.
+- **Stelle per livello** (3 = nessun cuore perso), **cuore in regalo** a fine livello, selezione dei livelli sbloccati.
+- **Costumi da sbloccare** raccogliendo stelline in tutte le partite: cappello da festa, corona di fiori, occhiali da sole, fiocco, corona.
+- **Progressi salvati** nel browser (livelli, stelle, costume, difficoltà).
+- Gli inseguitori alternano fasi di **inseguimento e di pausa** (vanno ai loro angoli), così il gioco respira.
+
+## Correzioni
+- La velocità del gioco dipendeva dai fotogrammi al secondo: su un monitor a 144 Hz andava circa 2,4 volte più veloce, su un dispositivo lento rallentava. Ora gira alla stessa velocità ovunque.
+- Su finestre larghe e basse (telefono in orizzontale) il gioco si deformava: ora la finestra si ridimensiona senza stirarsi.
+- Scosse dello schermo più leggere.
+
+## Test
+```bash
+npm i -D playwright     # una volta sola
+node tests/smoke.js
+```
+Controlla labirinti, velocità a 30/60/144 fps, difficoltà, pausa, costumi e fa giocare un giocatore automatico dal livello 1 al 13.
+
+## File
+`index.html` (logica, menu, audio) · `engine.js` (grafica) · `tests/smoke.js`.
 
 ---
-
-*Pac-Man style fan game inspired by Bluey — zero external build tools required (`index.html` + `engine.js`).*
+*Gioco amatoriale ispirato a Bluey, senza strumenti di build.*

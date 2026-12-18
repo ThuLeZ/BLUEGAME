@@ -1,0 +1,6 @@
+{
+  "name": "bluegame",
+  "private": true,
+  "scripts": { "test": "node tests/smoke.js" },
+  "devDependencies": { "playwright": "*" }
+}
