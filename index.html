@@ -31,9 +31,9 @@
             position: relative;
             width: 1026px;
             height: 702px;
-            aspect-ratio: 19 / 13;
-            max-width: 96vw;
-            max-height: 92vh;
+            flex: none;
+            transform: scale(var(--k, 1));
+            transform-origin: center center;
             border-radius: 24px;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
             background: #fff;
@@ -105,10 +105,14 @@
         }
 
         #msg-panel {
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
             background: rgba(227, 242, 253, 0.95);
             color: #1565c0;
             border-color: #90caf9;
-            font-size: 24px;
+            font-size: 26px;
         }
 
         .overlay-screen {
@@ -300,6 +304,93 @@
         .hidden {
             opacity: 0;
             pointer-events: none;
+            visibility: hidden;
+            transition: opacity 0.35s ease, visibility 0s linear 0.35s;
+        }
+
+        /* --- Menu additions: costumes, difficulty, play row --- */
+        #game-wrapper { touch-action: none; }
+
+        #menu-screen h1 { font-size: 64px; }
+        #menu-screen h2 { font-size: 20px; margin: 6px 0; }
+        #menu-screen .subtitle { font-size: 16px; padding: 6px 18px; margin-top: 4px; }
+        #menu-screen .btn-group.chars { margin-top: 10px; gap: 22px; }
+        #menu-screen .char-btn { padding: 6px 18px; }
+        #menu-screen .char-btn canvas { width: 96px; height: 107px; margin-bottom: 0; }
+        #menu-screen .char-btn span { font-size: 22px; }
+        .char-btn.selected {
+            border-color: #ff9f00;
+            box-shadow: 0 0 0 4px rgba(255, 159, 0, 0.45), 0 12px 26px rgba(43, 75, 121, 0.28);
+            transform: translateY(-4px);
+        }
+
+        .pill-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; justify-content: center; }
+        .cos-btn, .pill-btn {
+            font-family: 'Chewy', cursive;
+            border: 3px solid #fff;
+            background: rgba(255, 255, 255, 0.92);
+            color: #2b4b79;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+        }
+        .cos-btn { width: 46px; height: 46px; font-size: 24px; padding: 0; }
+        .pill-btn { font-size: 20px; padding: 5px 20px; }
+        .cos-btn.selected, .pill-btn.selected { border-color: #ff9f00; background: #fff8e1; box-shadow: 0 0 0 3px rgba(255, 159, 0, 0.45); }
+        .cos-btn.locked { filter: grayscale(1); opacity: 0.7; }
+        .cos-btn.shake { animation: shake 0.4s; }
+        @keyframes shake { 20% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
+        .hint {
+            font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; color: #2b4b79;
+            background: rgba(255, 255, 255, 0.8); border-radius: 12px; padding: 2px 12px; margin-top: 6px;
+        }
+
+        .play-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
+        .play-row canvas { display: block; width: 54px; height: 60px; }
+        .action-btn.big { font-size: 34px; padding: 12px 44px; background: #43a047; box-shadow: 0 6px 0 #2e7d32, 0 12px 20px rgba(0, 0, 0, 0.15); }
+        .action-btn.big span { font-size: 26px; }
+
+        .end-title.small { font-size: 40px; margin-bottom: 12px; }
+        #levels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 18px; }
+        .lvl-btn {
+            font-family: 'Chewy', cursive; width: 108px; padding: 8px 0; border-radius: 20px; border: 4px solid #fff;
+            background: #fff8e1; color: #e65100; cursor: pointer; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
+        }
+        .lvl-btn b { display: block; font-size: 32px; font-weight: normal; }
+        .lvl-btn i { display: block; font-style: normal; font-size: 16px; letter-spacing: 1px; }
+        .lvl-btn.locked { background: #eceff1; color: #90a4ae; cursor: default; box-shadow: none; }
+        .lvl-btn:not(.locked):hover { transform: translateY(-3px); }
+
+        .stars-row { display: flex; gap: 14px; font-size: 64px; margin: 6px 0; }
+        .stars-row span { filter: grayscale(1); opacity: 0.35; transform: scale(0.8); }
+        .stars-row span.on { filter: none; opacity: 1; animation: starPop 0.6s cubic-bezier(.3, 1.6, .5, 1) both; }
+        @keyframes starPop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
+        .reward { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 22px; color: #e91e63; margin-top: 6px; min-height: 26px; }
+
+        /* On-screen arrows for tablets and phones */
+        #dpad {
+            display: none; position: fixed; right: 14px; bottom: 14px; z-index: 50;
+            grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; opacity: 0.8;
+        }
+        #dpad button {
+            border: 4px solid #fff; border-radius: 50%; background: rgba(76, 140, 210, 0.85); color: #fff;
+            font-size: 28px; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25); touch-action: none;
+        }
+        #dpad button:active { background: #ff9f00; }
+        #dpad [data-d="up"] { grid-column: 2; grid-row: 1; }
+        #dpad [data-d="left"] { grid-column: 1; grid-row: 2; }
+        #dpad [data-d="down"] { grid-column: 2; grid-row: 2; }
+        #dpad [data-d="right"] { grid-column: 3; grid-row: 2; }
+        body.touch.playing #dpad { display: grid; }
+
+        #pause-btn { pointer-events: auto; cursor: pointer; padding: 6px 14px; }
+        #vol-el { display: none; }
+        #lives-el { font-size: 20px; letter-spacing: -2px; }
+        #score-el, #best-el { min-width: 1.4em; text-align: left; }
+
+        @media (max-height: 500px) {
+            #dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); opacity: 0.7; }
+            #dpad button { font-size: 22px; border-width: 3px; }
         }
     </style>
 </head>
@@ -311,16 +402,18 @@
             <div class="hud-group">
                 <div class="hud-panel">⭐ <span id="score-el">0</span></div>
                 <div class="hud-panel">🏆 <span id="best-el">0</span></div>
-                <div class="hud-panel lvl-pill">LVL <span id="level-el">1</span></div>
+                <div class="hud-panel lvl-pill">LIV <span id="level-el">1</span></div>
+                <div class="hud-panel lvl-pill prog-pill">🌟 <span id="prog-el">0/0</span></div>
             </div>
 
             <div id="msg-panel" class="hud-panel" style="opacity:0">READY!</div>
 
             <div class="hud-group">
                 <div id="lives-el" class="hud-panel">❤️❤️❤️</div>
-                <button id="vol-btn" class="hud-panel" type="button" onclick="AudioSys.toggle()">
+                <button id="vol-btn" class="hud-panel" type="button" aria-label="Musica" onclick="AudioSys.toggle()">
                     <span id="vol-icon">🎵</span> <span id="vol-el">ON</span>
                 </button>
+                <button id="pause-btn" class="hud-panel" type="button" aria-label="Pausa" onclick="Game.togglePause()">⏸</button>
             </div>
         </div>
 
@@ -332,24 +425,65 @@
             <h1>BLUEY</h1>
             <h2>PAC-CHASE IN GIARDINO</h2>
             <p class="subtitle">
-                Raccogli tutte le <b>Stelline</b> nel labirinto ed usa gli <b>Xilofoni Magici</b> negli angoli per inseguire Papà e Mamma! (Frecce o WASD)
+                Raccogli tutte le <b>stelline</b>! Prendi uno <b>xilofono magico</b> e Papà e Mamma scappano!
             </p>
 
-            <div class="btn-group">
-                <button class="char-btn" type="button" onclick="Game.start('BLUEY')">
+            <div class="btn-group chars">
+                <button id="pick-BLUEY" class="char-btn" type="button" onclick="Menu.pickChar('BLUEY')">
                     <canvas id="preview-bluey" width="260" height="290"></canvas>
                     <span>BLUEY</span>
                 </button>
-                <button class="char-btn" type="button" onclick="Game.start('BINGO')">
+                <button id="pick-BINGO" class="char-btn" type="button" onclick="Menu.pickChar('BINGO')">
                     <canvas id="preview-bingo" width="260" height="290"></canvas>
                     <span>BINGO</span>
                 </button>
             </div>
 
-            <div class="chasers-badge">
+            <div id="costume-row" class="pill-row"></div>
+            <div id="costume-hint" class="hint"></div>
+
+            <div class="pill-row diff-row">
+                <button id="diff-facile" class="pill-btn" type="button" onclick="Menu.pickDiff('facile')">🐣 Facile</button>
+                <button id="diff-normale" class="pill-btn" type="button" onclick="Menu.pickDiff('normale')">🐕 Normale</button>
+            </div>
+
+            <div class="play-row">
                 <canvas id="preview-bandit" width="108" height="120"></canvas>
-                <span>Attento a Papà Bandit e Mamma Chilli!</span>
+                <button class="action-btn big" type="button" onclick="Menu.play()">▶ <span id="play-level">GIOCA</span></button>
+                <button id="levels-btn" class="action-btn secondary" type="button" onclick="Menu.openLevels()">🗺️ Livelli</button>
                 <canvas id="preview-chilli" width="108" height="120"></canvas>
+            </div>
+        </div>
+
+        <div id="levels-screen" class="overlay-screen hidden">
+            <div class="end-card">
+                <div class="end-title small">Scegli il livello</div>
+                <div id="levels-grid"></div>
+                <button class="action-btn secondary" type="button" onclick="Menu.closeLevels()">Indietro</button>
+            </div>
+        </div>
+
+        <div id="level-screen" class="overlay-screen hidden">
+            <div class="end-card">
+                <div id="lvl-title" class="end-title">BRAVISSIMO!</div>
+                <div id="lvl-stars" class="stars-row"><span>⭐</span><span>⭐</span><span>⭐</span></div>
+                <p id="lvl-sub" class="subtitle" style="background:none; padding:0;"></p>
+                <div id="lvl-reward" class="reward"></div>
+                <div class="btn-group" style="margin-top: 20px; gap: 20px;">
+                    <button id="lvl-next" class="action-btn" type="button" onclick="Game.advance()">Avanti ➜</button>
+                    <button class="action-btn secondary" type="button" onclick="Game.showMenu()">Menu</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="pause-screen" class="overlay-screen hidden">
+            <div class="end-card">
+                <div class="end-title">Pausa</div>
+                <p class="subtitle" style="background:none; padding:0;">Fai pure una pausa. Il gioco ti aspetta!</p>
+                <div class="btn-group" style="margin-top: 20px; gap: 20px;">
+                    <button class="action-btn" type="button" onclick="Game.togglePause()">▶ Continua</button>
+                    <button class="action-btn secondary" type="button" onclick="Game.showMenu()">Menu</button>
+                </div>
             </div>
         </div>
 
@@ -359,11 +493,18 @@
                 <p id="end-subtitle" class="subtitle" style="background:none; padding:0;"></p>
                 <div id="end-score" class="end-score">Punteggio: 0</div>
                 <div class="btn-group" style="margin-top: 24px; gap: 20px;">
-                    <button class="action-btn" type="button" onclick="Game.start(Game.playerChar)">Gioca ancora</button>
+                    <button class="action-btn" type="button" onclick="Game.retry()">Riprova</button>
                     <button class="action-btn secondary" type="button" onclick="Game.showMenu()">Menu</button>
                 </div>
             </div>
         </div>
+    </div>
+
+    <div id="dpad" aria-label="Frecce">
+        <button type="button" data-d="up" aria-label="Su">▲</button>
+        <button type="button" data-d="left" aria-label="Sinistra">◀</button>
+        <button type="button" data-d="down" aria-label="Giù">▼</button>
+        <button type="button" data-d="right" aria-label="Destra">▶</button>
     </div>
 
     <script src="engine.js"></script>
@@ -375,11 +516,114 @@
 
         const STORAGE_BEST_KEY = 'bluey_pacman_best';
 
+        // --- GAME DATA: mazes, worlds, difficulty, costumes ---
+        const CAMPAIGN_LEN = 12;
+        const STEP = 1 / 60; // fixed logic step: the game runs at the same speed on every screen
+
+        // Left half (columns 0..9) of each 19x13 maze; the right half is the mirror image.
+        // '#' hedge, '.' star, ' ' empty path, 'o' magic xylophone. The cubby house is added by buildMaze().
+        const HALF_MAZES = [
+            ["##########", "#o.......#", "#.##.###.#", "#.........", "#.##.#.##5", "#....#.#44", " .##...#44", "#....#.###", "#.##.#... ", "#.........", "#.##.###.#", "#o....... ", "##########"],
+            ["##########", "#o........", "#.####.##.", "#..#......", "##.#.#.##5", "#......#44", " ..###.#44", "####...###", "#....#... ", "#.##..#.##", "#.###.#..#", "#o....... ", "##########"],
+            ["##########", "#o........", "#.##.###.#", "#.#..#....", "#.#.#..##5", "#...#.##44", " .###.##44", "#...#..###", "#.#..#... ", "#.#....#.#", "#.#.##....", "#o.....#. ", "##########"],
+            ["##########", "#o........", "#.#.###.#.", "#...###...", "##.#...##5", "#....#.#44", " .#.#..#44", "##..#.####", "##.##.... ", "#...####.#", "#.#.#....#", "#o....#.. ", "##########"],
+            ["##########", "#o........", "#..####.##", "#.#...#...", "#...#..##5", "#.#.##.#44", " ....#.#44", "##.#.#.###", "#..#.#... ", "#....#.#.#", "#.#.##...#", "#o.....#. ", "##########"],
+            ["##########", "#o..#.....", "#.#...##.#", "#.##.#....", "#.##.#.##5", "#.##.#.#44", " ..#.#.#44", "#..#.#.###", "##.#.#... ", "#.....##.#", "#.#.#..#.#", "#o..#..#. ", "##########"]
+        ];
+
+        function buildMaze(half) {
+            const code = { '#': 1, '.': 0, ' ': 2, 'o': 3, '4': 4, '5': 5 };
+            const house = { 4: [1, 1, 5, 1, 1], 5: [1, 4, 4, 4, 1], 6: [1, 4, 4, 4, 1], 7: [1, 1, 1, 1, 1] };
+            const map = [];
+            for (let y = 0; y < 13; y++) {
+                const row = [];
+                for (let x = 0; x < 19; x++) {
+                    const hx = x <= 9 ? x : 18 - x;
+                    row.push(code[half[y][hx]]);
+                }
+                map.push(row);
+            }
+            Object.keys(house).forEach(y => house[y].forEach((v, i) => { map[y][7 + i] = v; }));
+            return map;
+        }
+
+        // Every 3 levels the garden changes mood.
+        const WORLDS = [
+            {
+                name: 'Giardino di giorno', tint: null, tempo: 144, pitch: 1,
+                ambient: { colors: ['#CE93D8', '#BA68C8'], count: 14, size: 1 }
+            },
+            {
+                name: 'Giardino al tramonto', tint: 'rgba(255, 138, 40, 0.22)', tempo: 132, pitch: 0.944,
+                ambient: { colors: ['#FFB74D', '#FF8A65', '#FFD54F'], count: 20, size: 1.3 }
+            },
+            {
+                name: 'Notte di lucciole', tint: 'rgba(25, 36, 135, 0.62)', tintMode: 'multiply', night: true, fireflies: 18, tempo: 116, pitch: 1.122,
+                ambient: { colors: ['#B39DDB'], count: 0, size: 1 }
+            },
+            {
+                name: 'Giardino di primavera', tint: 'rgba(255, 150, 210, 0.11)', tempo: 152, pitch: 1.26,
+                ambient: { colors: ['#F8BBD0', '#F48FB1', '#FFFFFF'], count: 24, size: 1.15 }
+            }
+        ];
+
+        const DIFFS = {
+            facile: { label: 'Facile', lives: 5, power: 10, speed: 0.78, scatter: [9, 11], randomTurn: 0.22, release: [1.2, 8], invuln: 3.0 },
+            normale: { label: 'Normale', lives: 3, power: 7, speed: 1.0, scatter: [6, 20], randomTurn: 0.04, release: [0.4, 2.8], invuln: 1.6 }
+        };
+
+        const COSTUMES = [
+            { id: 'none', icon: '🚫', name: 'Nessun costume', need: 0 },
+            { id: 'party', icon: '🎉', name: 'Cappello da festa', need: 100 },
+            { id: 'flowers', icon: '🌸', name: 'Corona di fiori', need: 300 },
+            { id: 'shades', icon: '😎', name: 'Occhiali da sole', need: 600 },
+            { id: 'bow', icon: '🎀', name: 'Fiocco', need: 1000 },
+            { id: 'crown', icon: '👑', name: 'Corona', need: 1500 }
+        ];
+
+        // --- SAVED PROGRESS (stars per level, total stars collected, choices) ---
+        const Profile = {
+            key: 'bluey_pacman_profile_v2',
+            data: { unlocked: 1, stars: {}, totalDots: 0, costume: 'none', char: 'BLUEY', diff: 'facile', finished: false },
+
+            load() {
+                try {
+                    const raw = localStorage.getItem(this.key);
+                    if (raw) {
+                        const d = JSON.parse(raw);
+                        const n = (v, min, max, def) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : def);
+                        this.data.unlocked = n(d.unlocked, 1, CAMPAIGN_LEN + 1, 1);
+                        this.data.totalDots = n(d.totalDots, 0, 1e9, 0);
+                        this.data.stars = {};
+                        for (let l = 1; l <= CAMPAIGN_LEN; l++) {
+                            const s = d.stars && d.stars[l];
+                            if (Number.isFinite(s)) this.data.stars[l] = n(s, 0, 3, 0);
+                        }
+                        this.data.char = d.char === 'BINGO' ? 'BINGO' : 'BLUEY';
+                        this.data.diff = DIFFS[d.diff] ? d.diff : 'facile';
+                        this.data.finished = d.finished === true;
+                        this.data.costume = COSTUMES.some(c => c.id === d.costume) ? d.costume : 'none';
+                    }
+                } catch (_) { /* private mode or corrupt data: start fresh */ }
+                if (!this.costumeUnlocked(this.data.costume)) this.data.costume = 'none';
+            },
+
+            save() {
+                try { localStorage.setItem(this.key, JSON.stringify(this.data)); } catch (_) { }
+            },
+
+            costumeUnlocked(id) {
+                const c = COSTUMES.find(x => x.id === id);
+                return !!c && this.data.totalDots >= c.need;
+            }
+        };
+
         // --- AUDIO SYSTEM (Melodica/Flute + Walking Bass Synth) ---
         const AudioSys = {
             ctx: null,
             isOn: true,
             tempo: 144,
+            pitch: 1,
             isPlaying: false,
             timer: null,
 
@@ -414,7 +658,7 @@
                 const t = when || this.ctx.currentTime;
 
                 osc.type = 'triangle';
-                osc.frequency.setValueAtTime(f, t);
+                osc.frequency.setValueAtTime(f * this.pitch, t);
 
                 gain.gain.setValueAtTime(0.001, t);
                 gain.gain.linearRampToValueAtTime(0.10, t + 0.04);
@@ -440,7 +684,7 @@
                 const t = when || this.ctx.currentTime;
 
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(f, t);
+                osc.frequency.setValueAtTime(f * this.pitch, t);
 
                 gain.gain.setValueAtTime(0.001, t);
                 gain.gain.linearRampToValueAtTime(0.08, t + 0.03);
@@ -476,7 +720,7 @@
                 if (icon) icon.innerText = this.isOn ? '🎵' : '🔇';
 
                 if (this.isOn) {
-                    if (Game.active) this.start();
+                    if (Game.active && !Game.paused) this.start();
                 } else {
                     clearTimeout(this.timer);
                 }
@@ -499,6 +743,16 @@
             sfx(type) {
                 if (!this.ctx || !this.isOn) return;
                 const t = this.ctx.currentTime;
+                const note = (freq, start, len, vol, wave) => {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.type = wave || 'triangle';
+                    o.frequency.setValueAtTime(freq, start);
+                    g.gain.setValueAtTime(vol, start);
+                    g.gain.linearRampToValueAtTime(0.001, start + len);
+                    o.start(start); o.stop(start + len);
+                };
 
                 if (type === 'POP') {
                     const o = this.ctx.createOscillator();
@@ -521,53 +775,16 @@
                     g.gain.linearRampToValueAtTime(0.001, t + 0.38);
                     o.start(t); o.stop(t + 0.38);
                 } else if (type === 'TAG') {
-                    [659.25, 987.77].forEach((freq, i) => {
-                        const o = this.ctx.createOscillator();
-                        const g = this.ctx.createGain();
-                        o.connect(g); g.connect(this.ctx.destination);
-                        o.type = 'triangle';
-                        const start = t + i * 0.07;
-                        o.frequency.setValueAtTime(freq, start);
-                        g.gain.setValueAtTime(0.14, start);
-                        g.gain.linearRampToValueAtTime(0.001, start + 0.16);
-                        o.start(start); o.stop(start + 0.16);
-                    });
+                    [659.25, 987.77].forEach((freq, i) => note(freq, t + i * 0.07, 0.16, 0.14));
                 } else if (type === 'BONUS') {
-                    [523.25, 659.25, 783.99].forEach((freq, i) => {
-                        const o = this.ctx.createOscillator();
-                        const g = this.ctx.createGain();
-                        o.connect(g); g.connect(this.ctx.destination);
-                        o.type = 'sine';
-                        const start = t + i * 0.06;
-                        o.frequency.setValueAtTime(freq, start);
-                        g.gain.setValueAtTime(0.13, start);
-                        g.gain.linearRampToValueAtTime(0.001, start + 0.18);
-                        o.start(start); o.stop(start + 0.18);
-                    });
+                    [523.25, 659.25, 783.99].forEach((freq, i) => note(freq, t + i * 0.06, 0.18, 0.13, 'sine'));
                 } else if (type === 'WIN') {
-                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-                        const o = this.ctx.createOscillator();
-                        const g = this.ctx.createGain();
-                        o.connect(g); g.connect(this.ctx.destination);
-                        o.type = 'triangle';
-                        const start = t + i * 0.09;
-                        o.frequency.setValueAtTime(freq, start);
-                        g.gain.setValueAtTime(0.14, start);
-                        g.gain.linearRampToValueAtTime(0.001, start + 0.25);
-                        o.start(start); o.stop(start + 0.25);
-                    });
+                    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((freq, i) => note(freq, t + i * 0.11, 0.28, 0.14));
                 } else if (type === 'LOSE') {
-                    [392.0, 349.23, 329.63, 261.63].forEach((freq, i) => {
-                        const o = this.ctx.createOscillator();
-                        const g = this.ctx.createGain();
-                        o.connect(g); g.connect(this.ctx.destination);
-                        o.type = 'triangle';
-                        const start = t + i * 0.11;
-                        o.frequency.setValueAtTime(freq, start);
-                        g.gain.setValueAtTime(0.13, start);
-                        g.gain.linearRampToValueAtTime(0.001, start + 0.22);
-                        o.start(start); o.stop(start + 0.22);
-                    });
+                    // soft, gentle "oops" instead of a harsh sound
+                    [392.0, 349.23, 329.63, 261.63].forEach((freq, i) => note(freq, t + i * 0.11, 0.22, 0.10));
+                } else if (type === 'UNLOCK') {
+                    [784, 988, 1175, 1568].forEach((freq, i) => note(freq, t + i * 0.08, 0.3, 0.12, 'sine'));
                 }
             }
         };
@@ -578,21 +795,35 @@
             ctx: null,
 
             active: false,
+            paused: false,
+            mode: 'play', // 'play' | 'levelDone'
             playerChar: 'Bluey',
+            costume: null,
+            diffKey: 'facile',
+            diff: DIFFS.facile,
+            world: WORLDS[0],
             score: 0,
             highScore: 0,
             level: 1,
             lives: 3,
+            levelStartLives: 3,
             time: 0,
             rafId: null,
+            lastT: 0,
+            acc: 0,
             pauseTimer: 0,
             pauseBanner: '',
             dustTimer: 0,
             enemyDustTimer: 0,
 
             powerTimer: 0,
+            powerDuration: 7,
             tagCombo: 0,
+            invuln: 0,
+            phase: { mode: 'scatter', t: 0 },
             dotsCollected: 0,
+            levelDots: 0,
+            runDots: 0,
             bonusTriggers: [30, 75],
             nextBonusIdx: 0,
             bonus: { active: false, x: 9, y: 8, timer: 0 },
@@ -600,24 +831,9 @@
             tunnelRow: 6,
             tileSize: 150,
 
-            // Symmetrical 19x13 Pac-Man Maze:
-            // 0 = corridor + dot, 1 = 2.5D hedge wall, 2 = empty corridor (warp/spawn/bonus),
-            // 3 = corner Magic Xylophone, 4 = center cubby house, 5 = garden gate (9,4)
-            map: [
-                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-                [1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1],
-                [1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
-                [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-                [1, 0, 1, 1, 0, 1, 0, 1, 1, 5, 1, 1, 0, 1, 0, 1, 1, 0, 1],
-                [1, 0, 0, 0, 0, 1, 0, 1, 4, 4, 4, 1, 0, 1, 0, 0, 0, 0, 1],
-                [2, 0, 1, 1, 0, 0, 0, 1, 4, 4, 4, 1, 0, 0, 0, 1, 1, 0, 2],
-                [1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1],
-                [1, 0, 1, 1, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 1],
-                [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
-                [1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
-                [1, 3, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 3, 1],
-                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
-            ],
+            // 19x13 maze: 0 = corridor + star, 1 = 2.5D hedge wall, 2 = empty corridor (warp/spawn/bonus),
+            // 3 = corner Magic Xylophone, 4 = center cubby house, 5 = garden gate (9,4). Built per level.
+            map: buildMaze(HALF_MAZES[0]),
 
             player: {
                 x: 9, y: 11, tx: 9, ty: 11,
@@ -647,7 +863,7 @@
                     this.highScore = this.score;
                     try {
                         localStorage.setItem(STORAGE_BEST_KEY, String(this.highScore));
-                    } catch (_) {}
+                    } catch (_) { }
                 }
                 document.getElementById('best-el').innerText = this.highScore;
             },
@@ -715,15 +931,6 @@
                 return null;
             },
 
-            init() {
-                this.ctx = this.canvas.getContext('2d');
-                this.ctx.imageSmoothingEnabled = true;
-                this.ctx.imageSmoothingQuality = 'high';
-                this.tileSize = 150;
-                this.loadBestScore();
-                GfxEngine.init(this.canvas, this.map, this.tileSize);
-            },
-
             spawnItemsForLevel() {
                 this.items = [];
                 for (let y = 0; y < this.map.length; y++) {
@@ -735,6 +942,9 @@
                         }
                     }
                 }
+                const dotCount = this.items.filter(i => i.type === 'dot').length;
+                this.levelDots = dotCount;
+                this.bonusTriggers = [Math.floor(dotCount * 0.28), Math.floor(dotCount * 0.68)];
                 this.dotsCollected = 0;
                 this.nextBonusIdx = 0;
                 this.bonus = { active: false, x: 9, y: 8, timer: 0 };
@@ -753,18 +963,20 @@
                     lookY: 0
                 };
 
-                const speedBoost = Math.min(0.022, (this.level - 1) * 0.005);
-                this.enemies = [
+                const boost = Math.min(0.022, (this.level - 1) * 0.003);
+                const sp = this.diff.speed;
+                const defs = [
                     {
                         x: 8, y: 5, tx: 8, ty: 5,
                         type: 'Bandit',
                         role: 'chaser',
                         state: 'inHouse',
                         mode: 'normal',
-                        releaseTimer: 0.4,
+                        releaseTimer: this.diff.release[0],
                         exitDir: -1,
+                        corner: { x: 17, y: 1 },
                         dir: { x: 0, y: -1 },
-                        baseSpeed: 0.062 + speedBoost,
+                        baseSpeed: (0.062 + boost) * sp,
                         facing: -1,
                         lookX: -1,
                         lookY: 0
@@ -775,74 +987,135 @@
                         role: 'ambusher',
                         state: 'inHouse',
                         mode: 'normal',
-                        releaseTimer: 2.8,
+                        releaseTimer: this.diff.release[1],
                         exitDir: 1,
+                        corner: { x: 1, y: 11 },
                         dir: { x: 0, y: -1 },
-                        baseSpeed: 0.058 + speedBoost,
+                        baseSpeed: (0.058 + boost) * sp,
                         facing: 1,
                         lookX: 1,
                         lookY: 0
                     }
                 ];
+                // Easy mode introduces one chaser at a time: Chilli joins from level 3.
+                const count = (this.diffKey === 'facile' && this.level < 3) ? 1 : 2;
+                this.enemies = defs.slice(0, count);
             },
 
             updateHud() {
                 document.getElementById('score-el').innerText = this.score;
                 document.getElementById('level-el').innerText = this.level;
+                document.getElementById('prog-el').innerText = `${this.dotsCollected}/${this.levelDots}`;
                 document.getElementById('lives-el').innerText = '❤️'.repeat(Math.max(0, this.lives)) || '💔';
                 this.saveBestScore();
             },
 
-            start(char) {
-                this.init();
+            hideOverlays() {
+                // a focused button must not react to later key presses (e.g. Space) while playing
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+                ['menu-screen', 'end-screen', 'level-screen', 'pause-screen', 'levels-screen']
+                    .forEach(id => document.getElementById(id).classList.add('hidden'));
+            },
+
+            loadLevel(level) {
+                const ts = this.tileSize;
+                this.level = level;
+                this.world = WORLDS[Math.floor((level - 1) / 3) % WORLDS.length];
+                this.map = buildMaze(HALF_MAZES[(level - 1) % HALF_MAZES.length]);
+                GfxEngine.init(this.canvas, this.map, ts, this.world);
+                AudioSys.tempo = this.world.tempo;
+                AudioSys.pitch = this.world.pitch;
+                if (AudioSys.isOn && AudioSys.isPlaying) AudioSys.start();
+
+                this.spawnItemsForLevel();
+                this.resetPositions();
+                GfxEngine.particles.spawnEmote(9.5 * ts, 11.5 * ts, level === 1 ? 'Wackadoo!' : 'Via!');
+
+                this.levelStartLives = this.lives;
+                this.phase = { mode: 'scatter', t: 0 };
+                this.invuln = 1.5;
+                this.mode = 'play';
+                this.pauseTimer = 1.8;
+                this.pauseBanner = `LIVELLO ${level} · ${this.world.name}`;
+                this.updateHud();
+            },
+
+            start(char, level) {
                 if (this.rafId !== null) {
                     cancelAnimationFrame(this.rafId);
                     this.rafId = null;
                 }
                 stopMenuLoop();
 
+                this.ctx = this.canvas.getContext('2d');
+                this.ctx.imageSmoothingEnabled = true;
+                this.ctx.imageSmoothingQuality = 'high';
+
                 const normalized = (char || 'Bluey').trim();
                 this.playerChar = normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+                const cos = Profile.data.costume;
+                this.costume = (cos !== 'none' && Profile.costumeUnlocked(cos)) ? cos : null;
+                this.diffKey = DIFFS[Profile.data.diff] ? Profile.data.diff : 'facile';
+                this.diff = DIFFS[this.diffKey];
+                this.powerDuration = this.diff.power;
 
                 this.active = true;
+                this.paused = false;
                 this.score = 0;
-                this.level = 1;
-                this.lives = 3;
+                this.runDots = 0;
+                this.lives = this.diff.lives;
                 this.time = 0;
                 this.dustTimer = 0;
                 this.enemyDustTimer = 0;
 
-                this.spawnItemsForLevel();
-                this.resetPositions();
-                GfxEngine.reset();
-                GfxEngine.particles.spawnEmote(9.5 * this.tileSize, 11.5 * this.tileSize, 'Wackadoo!');
+                this.hideOverlays();
+                document.body.classList.add('playing');
+                document.getElementById('msg-panel').style.opacity = 0;
 
-                this.pauseTimer = 0.8;
-                this.pauseBanner = 'READY!';
-                this.updateHud();
-
-                document.getElementById('menu-screen').classList.add('hidden');
-                document.getElementById('end-screen').classList.add('hidden');
+                this.loadLevel(Math.max(1, level || 1));
 
                 if (AudioSys.isOn) AudioSys.start();
-                this.loop();
+                this.lastT = 0;
+                this.acc = 0;
+                this.rafId = requestAnimationFrame(t => this.loop(t));
+            },
+
+            retry() {
+                this.start(this.playerChar, this.level);
             },
 
             showMenu() {
                 this.active = false;
+                this.paused = false;
                 if (this.rafId !== null) {
                     cancelAnimationFrame(this.rafId);
                     this.rafId = null;
                 }
                 AudioSys.stop();
-                document.getElementById('end-screen').classList.add('hidden');
+                Profile.save();
+                this.hideOverlays();
+                document.body.classList.remove('playing');
                 document.getElementById('menu-screen').classList.remove('hidden');
                 document.getElementById('msg-panel').style.opacity = 0;
+                Menu.refresh();
                 startMenuLoop();
             },
 
+            togglePause() {
+                if (!this.active || this.mode !== 'play') return;
+                this.paused = !this.paused;
+                document.getElementById('pause-screen').classList.toggle('hidden', !this.paused);
+                if (this.paused) {
+                    AudioSys.stop();
+                    Profile.save();
+                } else {
+                    this.lastT = 0;
+                    if (AudioSys.isOn) AudioSys.start();
+                }
+            },
+
             requestDirection(req) {
-                if (!this.active) return;
+                if (!this.active || this.paused) return;
                 this.player.nextDir = { x: req.x, y: req.y };
 
                 // Instant 180-degree mid-tile reversal (authentic Pac-Man feel)
@@ -1014,7 +1287,7 @@
                             continue;
                         }
 
-                        // Active chase / ambush / frightened intersection decision
+                        // Active chase / scatter / ambush / frightened intersection decision
                         const dirs = [{ x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }];
                         let valid = dirs.filter(d => this.isWalkableForEnemy(en.tx + d.x, en.ty + d.y, en));
 
@@ -1025,7 +1298,11 @@
                         if (valid.length > 0) {
                             let targetX = this.player.x;
                             let targetY = this.player.y;
-                            if (en.role === 'ambusher' && en.mode === 'normal') {
+                            if (en.mode === 'normal' && this.phase.mode === 'scatter') {
+                                // Take a break: wander towards a home corner instead of chasing
+                                targetX = en.corner.x;
+                                targetY = en.corner.y;
+                            } else if (en.role === 'ambusher' && en.mode === 'normal') {
                                 targetX = this.player.x + this.player.dir.x * 4;
                                 targetY = this.player.y + this.player.dir.y * 4;
                             }
@@ -1036,9 +1313,15 @@
                                 return en.mode === 'frightened' ? (db - da) : (da - db);
                             });
 
-                            const choice = (en.mode === 'frightened' && valid.length > 1 && Math.random() < 0.25)
-                                ? valid[1]
-                                : valid[0];
+                            let choice = valid[0];
+                            if (valid.length > 1) {
+                                if (en.mode === 'frightened' && Math.random() < 0.25) {
+                                    choice = valid[1];
+                                } else if (en.mode === 'normal' && Math.random() < this.diff.randomTurn) {
+                                    // Sometimes the chasers get distracted
+                                    choice = valid[Math.floor(Math.random() * valid.length)];
+                                }
+                            }
 
                             en.dir = choice;
                             const ntx = en.tx + choice.x;
@@ -1079,11 +1362,12 @@
             },
 
             triggerPowerMode() {
-                this.powerTimer = 7.0;
+                this.powerTimer = this.diff.power;
+                this.powerDuration = this.diff.power;
                 this.tagCombo = 0;
                 AudioSys.sfx('POWER');
-                GfxEngine.camera.shake(13, 0.32);
-                GfxEngine.camera.pulseZoom(0.04);
+                GfxEngine.camera.shake(7, 0.25);
+                GfxEngine.camera.pulseZoom(0.025);
 
                 this.enemies.forEach(en => {
                     if (en.mode !== 'eaten') {
@@ -1108,33 +1392,78 @@
             handleCaught() {
                 this.lives -= 1;
                 AudioSys.sfx('LOSE');
-                GfxEngine.camera.shake(18, 0.4);
+                GfxEngine.camera.shake(8, 0.3);
                 this.updateHud();
 
                 if (this.lives <= 0) {
                     this.endGame();
                 } else {
                     this.resetPositions();
+                    this.invuln = this.diff.invuln;
                     this.pauseTimer = 1.2;
-                    this.pauseBanner = 'OH NO!';
+                    this.pauseBanner = 'OPS! RIPROVA!';
                 }
             },
 
-            nextLevel() {
-                this.level += 1;
+            // Level finished: stars (3 = no hearts lost), save progress, show the celebration card.
+            completeLevel() {
+                this.mode = 'levelDone';
+                const lost = Math.max(0, this.levelStartLives - this.lives);
+                const stars = lost === 0 ? 3 : (lost === 1 ? 2 : 1);
+                const d = Profile.data;
+                const isFinal = this.level === CAMPAIGN_LEN;
+                if (this.level <= CAMPAIGN_LEN) {
+                    d.stars[this.level] = Math.max(d.stars[this.level] || 0, stars);
+                    d.unlocked = Math.max(d.unlocked, Math.min(this.level + 1, CAMPAIGN_LEN + 1));
+                }
+                if (isFinal) d.finished = true;
+
+                // A free heart for the next level
+                const gotHeart = this.lives < this.diff.lives;
+                if (gotHeart) this.lives += 1;
+
+                this.saveBestScore();
+                Profile.save();
                 AudioSys.sfx('WIN');
-                this.spawnItemsForLevel();
-                this.resetPositions();
-                this.pauseTimer = 1.4;
-                this.pauseBanner = `LIVELLO ${this.level}!`;
+                msgHide();
+
+                const ts = this.tileSize;
+                GfxEngine.particles.spawnConfetti(9.5 * ts, 8 * ts, 70, 1.5);
+                GfxEngine.particles.spawnConfetti(3 * ts, 10 * ts, 35, 1.5);
+                GfxEngine.particles.spawnConfetti(16 * ts, 10 * ts, 35, 1.5);
                 this.updateHud();
+
+                document.getElementById('lvl-title').innerText = isFinal ? 'EVVIVA! HAI VINTO!' : 'BRAVISSIMO!';
+                document.getElementById('lvl-sub').innerText = isFinal
+                    ? 'Hai finito tutti i 12 livelli del giardino! Puoi continuare a giocare senza fine.'
+                    : `Livello ${this.level} superato: hai raccolto tutte le stelline!`;
+                const starEls = document.querySelectorAll('#lvl-stars span');
+                starEls.forEach((el, i) => {
+                    el.classList.remove('on');
+                    el.style.animationDelay = `${0.25 + i * 0.35}s`;
+                    if (i < stars) { void el.offsetWidth; el.classList.add('on'); }
+                });
+                document.getElementById('lvl-reward').innerText = gotHeart ? '+1 ❤️ cuore in regalo!' : '';
+                document.getElementById('lvl-next').innerText = isFinal ? 'Continua ➜' : 'Avanti ➜';
+                document.getElementById('level-screen').classList.remove('hidden');
+            },
+
+            advance() {
+                if (!this.active || this.mode !== 'levelDone') return;
+                document.getElementById('level-screen').classList.add('hidden');
+                this.loadLevel(this.level + 1);
             },
 
             update() {
                 if (!this.active) return;
-                const dt = 0.016;
+                const dt = STEP;
                 const ts = this.tileSize;
                 this.time += dt;
+
+                if (this.mode === 'levelDone') {
+                    GfxEngine.update(dt, this);
+                    return;
+                }
 
                 const msg = document.getElementById('msg-panel');
 
@@ -1150,6 +1479,18 @@
                     return;
                 }
 
+                if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
+
+                // Scatter / chase rhythm (frozen while the xylophone power is on)
+                if (this.powerTimer <= 0) {
+                    this.phase.t += dt;
+                    const lim = this.phase.mode === 'scatter' ? this.diff.scatter[0] : this.diff.scatter[1];
+                    if (this.phase.t >= lim) {
+                        this.phase.mode = this.phase.mode === 'scatter' ? 'chase' : 'scatter';
+                        this.phase.t = 0;
+                    }
+                }
+
                 this.updatePlayer(dt);
 
                 // Collect dots & xylophones
@@ -1162,13 +1503,24 @@
                         if (it.type === 'dot') {
                             this.score += 10;
                             this.dotsCollected += 1;
+                            this.runDots += 1;
                             AudioSys.sfx('POP');
                             GfxEngine.particles.spawnBurst(ix, iy, ['#FFD54F', '#FFF176', '#FFFFFF'], 'burst');
+
+                            // Lifetime star counter unlocks costumes
+                            Profile.data.totalDots += 1;
+                            const unlocked = COSTUMES.find(c => c.need > 0 && c.need === Profile.data.totalDots);
+                            if (unlocked) {
+                                AudioSys.sfx('UNLOCK');
+                                GfxEngine.particles.spawnConfetti(ix, iy, 24, 1.5);
+                                GfxEngine.particles.spawnEmote(ix, iy - 60, `Nuovo costume! ${unlocked.icon}`);
+                                Profile.save();
+                            }
 
                             if (this.nextBonusIdx < this.bonusTriggers.length &&
                                 this.dotsCollected >= this.bonusTriggers[this.nextBonusIdx]) {
                                 this.nextBonusIdx += 1;
-                                this.bonus = { active: true, x: 9, y: 8, timer: 10.0 };
+                                this.bonus = { active: true, x: 9, y: 8, timer: 12.0 };
                                 GfxEngine.particles.spawnEmote(9.5 * ts, 8.5 * ts, 'PAVLOVA!');
                             }
                         } else if (it.type === 'xylophone') {
@@ -1230,13 +1582,13 @@
                             scoreChanged = true;
                             en.mode = 'eaten';
                             AudioSys.sfx('TAG');
-                            GfxEngine.camera.shake(10, 0.25);
+                            GfxEngine.camera.shake(5, 0.2);
                             const ex = en.x * ts + ts / 2;
                             const ey = en.y * ts + ts / 2;
                             GfxEngine.particles.spawnBurst(ex, ey, ['#81D4FA', '#FFFFFF', '#FFD54F'], 'sparkle');
                             GfxEngine.particles.spawnPopup(ex, ey, `+${pts}`, '#1565C0');
                             GfxEngine.particles.spawnEmote(ex, ey, 'PRESO!');
-                        } else if (en.mode === 'normal') {
+                        } else if (en.mode === 'normal' && this.invuln <= 0) {
                             if (scoreChanged) this.updateHud();
                             this.handleCaught();
                             return;
@@ -1249,7 +1601,7 @@
                 GfxEngine.update(dt, this);
 
                 if (this.items.length === 0) {
-                    this.nextLevel();
+                    this.completeLevel();
                 }
             },
 
@@ -1261,38 +1613,157 @@
                 }
                 AudioSys.stop();
                 this.saveBestScore();
+                Profile.save();
                 this.render();
+                document.body.classList.remove('playing');
 
                 document.getElementById('msg-panel').style.opacity = 0;
                 document.getElementById('end-title').innerText = 'OH BISCOTTI!';
-                document.getElementById('end-subtitle').innerText = `Bandit e Chilli ti hanno acchiappato al Livello ${this.level}!`;
+                document.getElementById('end-subtitle').innerText = `Che bravo! Sei arrivato al livello ${this.level} e hai raccolto ${this.runDots} stelline.`;
                 document.getElementById('end-score').innerText = `Punteggio: ${this.score}  |  Record: ${this.highScore}`;
                 document.getElementById('end-screen').classList.remove('hidden');
             },
 
             render() {
+                this.ctx = this.ctx || this.canvas.getContext('2d');
                 GfxEngine.renderFrame(this.ctx, this);
             },
 
-            loop() {
+            // Fixed-step loop: logic always advances 60 times per real second,
+            // whatever the screen's refresh rate or how slow the device is.
+            loop(now) {
                 if (!this.active) return;
-                this.update();
-                if (!this.active) return;
-                this.render();
-                this.rafId = requestAnimationFrame(() => this.loop());
+                if (!this.lastT) this.lastT = now;
+                const frame = Math.min(0.2, Math.max(0, (now - this.lastT) / 1000));
+                this.lastT = now;
+
+                if (!this.paused) {
+                    this.acc += frame;
+                    let steps = 0;
+                    while (this.acc >= STEP && steps < 12 && this.active) {
+                        this.update();
+                        this.acc -= STEP;
+                        steps++;
+                    }
+                    if (steps >= 12) this.acc = 0;
+                    if (!this.active) return;
+                    this.render();
+                }
+                this.rafId = requestAnimationFrame(t => this.loop(t));
+            }
+        };
+
+        function msgHide() {
+            document.getElementById('msg-panel').style.opacity = 0;
+        }
+
+        // --- MENU (character, costume, difficulty, level select) ---
+        const Menu = {
+            init() {
+                const row = document.getElementById('costume-row');
+                row.innerHTML = '';
+                COSTUMES.forEach(c => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'cos-btn';
+                    b.id = 'cos-' + c.id;
+                    b.addEventListener('click', () => this.pickCostume(c.id));
+                    row.appendChild(b);
+                });
+                this.refresh();
+            },
+
+            pickChar(c) {
+                Profile.data.char = c;
+                Profile.save();
+                this.refresh();
+            },
+
+            pickDiff(d) {
+                Profile.data.diff = d;
+                Profile.save();
+                this.refresh();
+            },
+
+            pickCostume(id) {
+                if (!Profile.costumeUnlocked(id)) {
+                    const el = document.getElementById('cos-' + id);
+                    el.classList.remove('shake');
+                    void el.offsetWidth;
+                    el.classList.add('shake');
+                    return;
+                }
+                Profile.data.costume = id;
+                Profile.save();
+                this.refresh();
+            },
+
+            refresh() {
+                const d = Profile.data;
+                ['BLUEY', 'BINGO'].forEach(c => document.getElementById('pick-' + c).classList.toggle('selected', d.char === c));
+                Object.keys(DIFFS).forEach(k => document.getElementById('diff-' + k).classList.toggle('selected', d.diff === k));
+
+                COSTUMES.forEach(c => {
+                    const b = document.getElementById('cos-' + c.id);
+                    if (!b) return;
+                    const open = Profile.costumeUnlocked(c.id);
+                    b.textContent = open ? c.icon : '🔒';
+                    b.title = open ? c.name : `${c.name}: servono ${c.need} stelline`;
+                    b.classList.toggle('locked', !open);
+                    b.classList.toggle('selected', open && d.costume === c.id);
+                });
+
+                const next = COSTUMES.find(c => d.totalDots < c.need);
+                document.getElementById('costume-hint').innerText = next
+                    ? `⭐ ${d.totalDots} stelline raccolte · prossimo premio: ${next.icon} a ${next.need}`
+                    : `⭐ ${d.totalDots} stelline raccolte · hai tutti i costumi! 🎉`;
+
+                const lvl = Math.min(d.unlocked, CAMPAIGN_LEN);
+                document.getElementById('play-level').innerText = d.finished ? 'GIOCA' : `GIOCA · LIV ${lvl}`;
+                document.getElementById('levels-btn').style.display = d.unlocked > 1 || d.finished ? '' : 'none';
+            },
+
+            play() {
+                Game.start(Profile.data.char, Math.min(Profile.data.unlocked, CAMPAIGN_LEN));
+            },
+
+            openLevels() {
+                const grid = document.getElementById('levels-grid');
+                grid.innerHTML = '';
+                for (let l = 1; l <= CAMPAIGN_LEN; l++) {
+                    const open = l <= Profile.data.unlocked;
+                    const stars = Profile.data.stars[l] || 0;
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'lvl-btn' + (open ? '' : ' locked');
+                    b.disabled = !open;
+                    b.innerHTML = open
+                        ? `<b>${l}</b><i>${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</i>`
+                        : '<b>🔒</b><i>&nbsp;</i>';
+                    b.addEventListener('click', () => Game.start(Profile.data.char, l));
+                    grid.appendChild(b);
+                }
+                document.getElementById('levels-screen').classList.remove('hidden');
+            },
+
+            closeLevels() {
+                document.getElementById('levels-screen').classList.add('hidden');
             }
         };
 
         // --- ANIMATED MENU LOOP ---
         let menuRafId = null;
         let menuTime = 0;
+        let menuLastT = 0;
 
-        function renderMenuFrame() {
+        function renderMenuFrame(now) {
             if (Game.active) {
                 menuRafId = null;
                 return;
             }
-            menuTime += 0.016;
+            // real elapsed time, so the animation speed does not depend on the screen refresh rate
+            menuTime += menuLastT ? Math.min(0.1, (now - menuLastT) / 1000) : 0.016;
+            menuLastT = now;
 
             const bgCanvas = document.getElementById('menu-bg-canvas');
             if (bgCanvas) {
@@ -1313,13 +1784,16 @@
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
                 ctx.save();
                 ctx.translate(canvas.width / 2, 184);
+                const picked = Profile.data.char === type.toUpperCase();
+                const cos = Profile.data.costume;
                 GfxEngine.characters.drawHeeler(ctx, type, menuTime + phase, {
+                    costume: picked && cos !== 'none' && Profile.costumeUnlocked(cos) ? cos : null,
                     mode: 'normal',
                     facing: 1,
-                    isMoving: true,
+                    isMoving: picked,
                     lookX: 1,
                     lookY: Math.sin(menuTime * 1.5 + phase) * 0.25,
-                    baseScale: 2.0
+                    baseScale: 1.75
                 });
                 ctx.restore();
             });
@@ -1353,6 +1827,7 @@
 
         function startMenuLoop() {
             if (menuRafId === null && !Game.active) {
+                menuLastT = 0;
                 menuRafId = requestAnimationFrame(renderMenuFrame);
             }
         }
@@ -1364,12 +1839,33 @@
             }
         }
 
-        // --- INPUT (Arrows + WASD) ---
+        // --- INPUT: keyboard (arrows / WASD), touch swipe and on-screen arrows ---
+        function isShown(id) {
+            return !document.getElementById(id).classList.contains('hidden');
+        }
+
         window.addEventListener('keydown', e => {
             const key = e.key.toLowerCase();
-            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key) && !e.target.closest('button')) {
                 e.preventDefault();
             }
+
+            if (key === 'p' || key === 'escape') {
+                if (isShown('levels-screen')) Menu.closeLevels();
+                else Game.togglePause();
+                return;
+            }
+            if ((key === 'enter' || key === ' ') && !e.repeat) {
+                if (isShown('level-screen')) Game.advance();
+                else if (isShown('pause-screen')) Game.togglePause();
+                else if (isShown('end-screen')) Game.retry();
+                else if (isShown('menu-screen') && !isShown('levels-screen') && !e.target.closest('.action-btn, .lvl-btn')) {
+                    e.preventDefault();
+                    Menu.play();
+                }
+                return;
+            }
+
             let dir = null;
             if (key === 'arrowup' || key === 'w') dir = { x: 0, y: -1 };
             else if (key === 'arrowdown' || key === 's') dir = { x: 0, y: 1 };
@@ -1381,7 +1877,55 @@
             }
         });
 
+        (function setupTouch() {
+            if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+                document.body.classList.add('touch');
+            }
+            const wrap = document.getElementById('game-wrapper');
+            let pid = null, sx = 0, sy = 0;
+            wrap.addEventListener('pointerdown', e => {
+                if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+                pid = e.pointerId; sx = e.clientX; sy = e.clientY;
+            });
+            wrap.addEventListener('pointermove', e => {
+                if (e.pointerId !== pid) return;
+                const dx = e.clientX - sx, dy = e.clientY - sy;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+                Game.requestDirection(Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) });
+                sx = e.clientX; sy = e.clientY;
+            });
+            ['pointerup', 'pointercancel'].forEach(t => wrap.addEventListener(t, () => { pid = null; }));
+
+            const dirs = { up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } };
+            document.querySelectorAll('#dpad button').forEach(btn => {
+                btn.addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    Game.requestDirection(dirs[btn.dataset.d]);
+                });
+            });
+        })();
+
+        // Pause automatically when the tab or app goes to the background, and save progress
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (Game.active && Game.mode === 'play' && !Game.paused) Game.togglePause();
+                Profile.save();
+            }
+        });
+        window.addEventListener('pagehide', () => Profile.save());
+
+        // Scale the whole 1026x702 game window to fit any screen without distorting it
+        function fitGame() {
+            const k = Math.min(window.innerWidth * 0.97 / 1042, window.innerHeight * 0.95 / 718, 1.8);
+            document.documentElement.style.setProperty('--k', k.toFixed(4));
+        }
+        window.addEventListener('resize', fitGame);
+        window.addEventListener('orientationchange', fitGame);
+        fitGame();
+
+        Profile.load();
         Game.loadBestScore();
+        Menu.init();
         startMenuLoop();
     </script>
 </body>
