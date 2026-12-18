@@ -6,12 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>BLUEY: MUSICAL CHASE</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Chewy&family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap');
 
         :root {
-            --sky-top: #87CEEB;
-            --sky-bottom: #E0F7FA;
-            --path-bg: #F7E9CA;
+            --sky-top: #74C6F0;
+            --sky-bottom: #E6F7FF;
+            --path-bg: #F9EED2;
         }
 
         body {
@@ -22,7 +22,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            font-family: 'Chewy', cursive;
+            font-family: 'Fredoka', 'Chewy', cursive;
             overflow: hidden;
             user-select: none;
         }
@@ -34,11 +34,11 @@
             flex: none;
             transform: scale(var(--k, 1));
             transform-origin: center center;
-            border-radius: 24px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-            background: #fff;
+            border-radius: 26px;
+            box-shadow: 0 18px 42px rgba(43, 78, 132, 0.22);
+            background: #FFFBF0;
             overflow: hidden;
-            border: 8px solid #fff;
+            border: 8px solid #FFFBF0;
         }
 
         canvas#gameCanvas {
@@ -68,27 +68,29 @@
         }
 
         .hud-panel {
-            background: rgba(255, 255, 255, 0.90);
-            padding: 6px 16px;
+            background: #FFFBF0;
+            padding: 5px 16px;
             border-radius: 50px;
-            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
-            color: #2b4b79;
-            font-size: 24px;
+            box-shadow: 0 4px 0 #6BA6DE, 0 7px 14px rgba(43, 78, 132, 0.14);
+            color: #2B4E84;
+            font-size: 22px;
+            font-weight: 700;
             display: flex;
             align-items: center;
             gap: 7px;
-            backdrop-filter: blur(6px);
-            border: 3px solid #fff;
+            border: 3px solid #6BA6DE;
             transition: opacity 0.25s, transform 0.15s;
             white-space: nowrap;
         }
 
         .hud-panel.lvl-pill {
-            font-family: 'Nunito', sans-serif;
-            font-weight: 800;
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            font-weight: 700;
             font-size: 18px;
-            background: #fff8e1;
-            color: #e65100;
+            background: #FFF4D4;
+            border-color: #F4A24C;
+            box-shadow: 0 4px 0 #D88424, 0 7px 14px rgba(43, 78, 132, 0.14);
+            color: #C96814;
         }
 
         #vol-btn {
@@ -101,18 +103,18 @@
         }
 
         #vol-btn:active {
-            transform: scale(0.96);
+            transform: translateY(2px);
         }
 
         #msg-panel {
             position: absolute;
-            top: 64px;
+            top: 66px;
             left: 50%;
             transform: translateX(-50%);
-            background: rgba(227, 242, 253, 0.95);
-            color: #1565c0;
-            border-color: #90caf9;
-            font-size: 26px;
+            background: #FFFBF0;
+            color: #2B4E84;
+            border-color: #6BA6DE;
+            font-size: 24px;
         }
 
         .overlay-screen {
@@ -121,7 +123,7 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: linear-gradient(to bottom, rgba(135, 206, 235, 0.72), rgba(224, 247, 250, 0.72));
+            background: rgba(188, 230, 250, 0.65);
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -147,40 +149,54 @@
         }
 
         h1 {
-            font-family: 'Chewy', cursive;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
             font-size: 86px;
-            color: #2b4b79;
+            color: #6AB8F0;
             margin: 0;
-            text-shadow: 5px 5px 0px #fff, 8px 8px 0px rgba(0, 0, 0, 0.12);
+            letter-spacing: 2px;
+            text-shadow:
+                -3px -3px 0 #FFFDF5,
+                3px -3px 0 #FFFDF5,
+                -3px 3px 0 #FFFDF5,
+                3px 3px 0 #FFFDF5,
+                0 -3px 0 #FFFDF5,
+                0 3px 0 #FFFDF5,
+                -3px 0 0 #FFFDF5,
+                3px 0 0 #FFFDF5,
+                0 6px 0 #2B4E84,
+                4px 7px 0 #2B4E84;
             line-height: 0.95;
         }
 
         h2 {
-            font-family: 'Nunito', sans-serif;
-            font-weight: 800;
-            font-size: 24px;
-            color: #fff;
-            background: #ff9f00;
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: #FFFDF5;
+            background: #F5A13B;
             padding: 5px 22px;
-            border-radius: 25px;
+            border-radius: 50px;
+            border: 3px solid #FFFBF0;
             margin-top: 8px;
             margin-bottom: 8px;
-            box-shadow: 0 4px 0px #cc7a00;
+            box-shadow: 0 4px 0 #CE7A18;
             letter-spacing: 1px;
         }
 
         .subtitle {
             font-family: 'Nunito', sans-serif;
-            font-weight: 700;
-            font-size: 18px;
-            color: #1e3a5f;
+            font-weight: 800;
+            font-size: 17px;
+            color: #2B4E84;
             max-width: 680px;
             margin: 8px 0 0 0;
             line-height: 1.4;
-            background: rgba(255, 255, 255, 0.76);
-            padding: 8px 20px;
-            border-radius: 16px;
-            backdrop-filter: blur(4px);
+            background: rgba(255, 251, 240, 0.92);
+            border: 3px solid #9AC8EC;
+            padding: 7px 20px;
+            border-radius: 18px;
+            box-shadow: 0 4px 0 rgba(107, 166, 222, 0.45);
         }
 
         .btn-group {
@@ -190,13 +206,13 @@
         }
 
         .char-btn {
-            background: rgba(255, 255, 255, 0.96);
-            border: 4px solid #fff;
+            background: #FFFBF0;
+            border: 4px solid #6BA6DE;
             border-radius: 24px;
             padding: 12px 22px;
             cursor: pointer;
             transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 12px 26px rgba(43, 75, 121, 0.22);
+            box-shadow: 0 6px 0 #4C86BD, 0 12px 20px rgba(43, 78, 132, 0.16);
             text-align: center;
             display: flex;
             flex-direction: column;
@@ -204,8 +220,8 @@
         }
 
         .char-btn:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 18px 32px rgba(43, 75, 121, 0.30);
+            transform: translateY(-5px);
+            box-shadow: 0 9px 0 #4C86BD, 0 15px 24px rgba(43, 78, 132, 0.22);
         }
 
         .char-btn canvas {
@@ -216,27 +232,47 @@
         }
 
         .char-btn span {
-            font-family: 'Chewy', cursive;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
             font-size: 26px;
-            color: #2b4b79;
+            color: #2B4E84;
             display: block;
             letter-spacing: 1px;
         }
 
+        .char-tag {
+            margin-top: 4px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 12px;
+            color: #8A4300;
+            background: #FFE4B8;
+            border: 2px solid #F5A13B;
+            border-radius: 999px;
+            padding: 2px 10px;
+            display: inline-block;
+        }
+
+        .char-tag.easy {
+            color: #24632B;
+            background: #DCF5DC;
+            border-color: #62B867;
+        }
+
         .chasers-badge {
             margin-top: 16px;
-            background: rgba(255, 255, 255, 0.88);
-            border: 3px solid #fff;
+            background: #FFFBF0;
+            border: 3px solid #6BA6DE;
             border-radius: 50px;
             padding: 6px 20px;
             display: flex;
             align-items: center;
             gap: 12px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+            box-shadow: 0 4px 0 #4C86BD;
             font-family: 'Nunito', sans-serif;
             font-weight: 800;
             font-size: 16px;
-            color: #2b4b79;
+            color: #2B4E84;
         }
 
         .chasers-badge canvas {
@@ -246,21 +282,22 @@
         }
 
         .action-btn {
-            font-family: 'Chewy', cursive;
-            font-size: 28px;
-            padding: 12px 34px;
-            border: none;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
+            font-size: 26px;
+            padding: 11px 32px;
+            border: 3px solid #FFFBF0;
             border-radius: 50px;
             cursor: pointer;
-            color: #fff;
-            background: #ff9f00;
-            box-shadow: 0 6px 0 #cc7a00, 0 12px 20px rgba(0, 0, 0, 0.15);
+            color: #FFFDF5;
+            background: #F5A13B;
+            box-shadow: 0 6px 0 #CE7A18, 0 10px 18px rgba(43, 78, 132, 0.18);
             transition: transform 0.15s, box-shadow 0.15s;
         }
 
         .action-btn.secondary {
-            background: #4C8CD2;
-            box-shadow: 0 6px 0 #2B4B79, 0 12px 20px rgba(0, 0, 0, 0.15);
+            background: #6BA6DE;
+            box-shadow: 0 6px 0 #4177AA, 0 10px 18px rgba(43, 78, 132, 0.18);
         }
 
         .action-btn:hover {
@@ -272,19 +309,21 @@
         }
 
         .end-card {
-            background: rgba(255, 255, 255, 0.95);
-            border: 6px solid #fff;
+            background: #FFFBF0;
+            border: 6px solid #6BA6DE;
             border-radius: 32px;
-            padding: 32px 46px;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+            padding: 30px 44px;
+            box-shadow: 0 10px 0 #4C86BD, 0 22px 42px rgba(43, 78, 132, 0.24);
             display: flex;
             flex-direction: column;
             align-items: center;
         }
 
         .end-title {
-            font-size: 62px;
-            color: #2b4b79;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
+            font-size: 56px;
+            color: #2B4E84;
             margin: 0;
             line-height: 1.05;
         }
@@ -293,9 +332,9 @@
             font-family: 'Nunito', sans-serif;
             font-weight: 800;
             font-size: 24px;
-            color: #ff9f00;
-            background: #fff8e1;
-            border: 3px solid #ffe082;
+            color: #C96814;
+            background: #FFF4D4;
+            border: 3px solid #F5A13B;
             padding: 8px 24px;
             border-radius: 30px;
             margin-top: 16px;
@@ -311,85 +350,91 @@
         /* --- Menu additions: costumes, difficulty, play row --- */
         #game-wrapper { touch-action: none; }
 
-        #menu-screen h1 { font-size: 64px; }
-        #menu-screen h2 { font-size: 20px; margin: 6px 0; }
+        #menu-screen h1 { font-size: 68px; }
+        #menu-screen h2 { font-size: 19px; margin: 6px 0; }
         #menu-screen .subtitle { font-size: 16px; padding: 6px 18px; margin-top: 4px; }
         #menu-screen .btn-group.chars { margin-top: 10px; gap: 22px; }
         #menu-screen .char-btn { padding: 6px 18px; }
         #menu-screen .char-btn canvas { width: 96px; height: 107px; margin-bottom: 0; }
         #menu-screen .char-btn span { font-size: 22px; }
         .char-btn.selected {
-            border-color: #ff9f00;
-            box-shadow: 0 0 0 4px rgba(255, 159, 0, 0.45), 0 12px 26px rgba(43, 75, 121, 0.28);
+            border-color: #F5A13B;
+            background: #FFF6DC;
+            box-shadow: 0 6px 0 #CE7A18, 0 0 0 4px rgba(245, 161, 59, 0.35);
             transform: translateY(-4px);
         }
 
         .pill-row { display: flex; gap: 8px; margin-top: 8px; align-items: center; justify-content: center; }
         .cos-btn, .pill-btn {
-            font-family: 'Chewy', cursive;
-            border: 3px solid #fff;
-            background: rgba(255, 255, 255, 0.92);
-            color: #2b4b79;
+            font-family: 'Fredoka', 'Chewy', cursive;
+            font-weight: 700;
+            border: 3px solid #8BBCE6;
+            background: #FFFBF0;
+            color: #2B4E84;
             border-radius: 50px;
             cursor: pointer;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.14);
+            box-shadow: 0 4px 0 #6298C8;
         }
         .cos-btn { width: 46px; height: 46px; font-size: 24px; padding: 0; }
-        .pill-btn { font-size: 20px; padding: 5px 20px; }
-        .cos-btn.selected, .pill-btn.selected { border-color: #ff9f00; background: #fff8e1; box-shadow: 0 0 0 3px rgba(255, 159, 0, 0.45); }
-        .cos-btn.locked { filter: grayscale(1); opacity: 0.7; }
+        .pill-btn { font-size: 19px; padding: 5px 20px; }
+        .cos-btn.selected, .pill-btn.selected {
+            border-color: #F5A13B;
+            background: #FFF3D1;
+            box-shadow: 0 4px 0 #CE7A18, 0 0 0 3px rgba(245, 161, 59, 0.30);
+        }
+        .cos-btn.locked { filter: grayscale(1); opacity: 0.65; }
         .cos-btn.shake { animation: shake 0.4s; }
         @keyframes shake { 20% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
         .hint {
-            font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; color: #2b4b79;
-            background: rgba(255, 255, 255, 0.8); border-radius: 12px; padding: 2px 12px; margin-top: 6px;
+            font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 14px; color: #2B4E84;
+            background: #FFFBF0; border: 2px solid #9AC8EC; border-radius: 14px; padding: 3px 14px; margin-top: 6px;
         }
 
         .play-row { display: flex; align-items: center; gap: 14px; margin-top: 10px; }
         .play-row canvas { display: block; width: 54px; height: 60px; }
-        .action-btn.big { font-size: 34px; padding: 12px 44px; background: #43a047; box-shadow: 0 6px 0 #2e7d32, 0 12px 20px rgba(0, 0, 0, 0.15); }
-        .action-btn.big span { font-size: 26px; }
+        .action-btn.big { font-size: 32px; padding: 11px 40px; background: #62B867; box-shadow: 0 6px 0 #3E8B43, 0 10px 18px rgba(43, 78, 132, 0.18); }
+        .action-btn.big span { font-size: 25px; }
 
-        .end-title.small { font-size: 40px; margin-bottom: 12px; }
+        .end-title.small { font-size: 38px; margin-bottom: 12px; }
         #levels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 18px; }
         .lvl-btn {
-            font-family: 'Chewy', cursive; width: 108px; padding: 8px 0; border-radius: 20px; border: 4px solid #fff;
-            background: #fff8e1; color: #e65100; cursor: pointer; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.16);
+            font-family: 'Fredoka', 'Chewy', cursive; font-weight: 700; width: 108px; padding: 8px 0; border-radius: 20px; border: 4px solid #F5A13B;
+            background: #FFF9E6; color: #C96814; cursor: pointer; box-shadow: 0 5px 0 #D88424;
         }
-        .lvl-btn b { display: block; font-size: 32px; font-weight: normal; }
+        .lvl-btn b { display: block; font-size: 30px; font-weight: 700; }
         .lvl-btn i { display: block; font-style: normal; font-size: 16px; letter-spacing: 1px; }
-        .lvl-btn.locked { background: #eceff1; color: #90a4ae; cursor: default; box-shadow: none; }
+        .lvl-btn.locked { border-color: #CFD8DC; background: #ECEFF1; color: #90A4AE; cursor: default; box-shadow: 0 4px 0 #B0BEC5; }
         .lvl-btn:not(.locked):hover { transform: translateY(-3px); }
 
         .stars-row { display: flex; gap: 14px; font-size: 64px; margin: 6px 0; }
         .stars-row span { filter: grayscale(1); opacity: 0.35; transform: scale(0.8); }
         .stars-row span.on { filter: none; opacity: 1; animation: starPop 0.6s cubic-bezier(.3, 1.6, .5, 1) both; }
         @keyframes starPop { from { transform: scale(0) rotate(-40deg); } to { transform: scale(1) rotate(0); } }
-        .reward { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 22px; color: #e91e63; margin-top: 6px; min-height: 26px; }
+        .reward { font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 22px; color: #EE7892; margin-top: 6px; min-height: 26px; }
 
         /* On-screen arrows for tablets and phones */
         #dpad {
             display: none; position: fixed; right: 14px; bottom: 14px; z-index: 50;
-            grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; opacity: 0.8;
+            grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; opacity: 0.85;
         }
         #dpad button {
-            border: 4px solid #fff; border-radius: 50%; background: rgba(76, 140, 210, 0.85); color: #fff;
-            font-size: 28px; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25); touch-action: none;
+            border: 4px solid #FFFBF0; border-radius: 50%; background: rgba(107, 166, 222, 0.92); color: #FFFDF5;
+            font-size: 28px; box-shadow: 0 5px 0 #4177AA; touch-action: none;
         }
-        #dpad button:active { background: #ff9f00; }
+        #dpad button:active { background: #F5A13B; box-shadow: 0 3px 0 #CE7A18; }
         #dpad [data-d="up"] { grid-column: 2; grid-row: 1; }
         #dpad [data-d="left"] { grid-column: 1; grid-row: 2; }
         #dpad [data-d="down"] { grid-column: 2; grid-row: 2; }
         #dpad [data-d="right"] { grid-column: 3; grid-row: 2; }
         body.touch.playing #dpad { display: grid; }
 
-        #pause-btn { pointer-events: auto; cursor: pointer; padding: 6px 14px; }
+        #pause-btn { pointer-events: auto; cursor: pointer; padding: 5px 14px; }
         #vol-el { display: none; }
         #lives-el { font-size: 20px; letter-spacing: -2px; }
         #score-el, #best-el { min-width: 1.4em; text-align: left; }
 
         @media (max-height: 500px) {
-            #dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); opacity: 0.7; }
+            #dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); opacity: 0.78; }
             #dpad button { font-size: 22px; border-width: 3px; }
         }
     </style>
@@ -432,10 +477,12 @@
                 <button id="pick-BLUEY" class="char-btn" type="button" onclick="Menu.pickChar('BLUEY')">
                     <canvas id="preview-bluey" width="260" height="290"></canvas>
                     <span>BLUEY</span>
+                    <small class="char-tag">⚡ Sfida · +50% punti</small>
                 </button>
                 <button id="pick-BINGO" class="char-btn" type="button" onclick="Menu.pickChar('BINGO')">
                     <canvas id="preview-bingo" width="260" height="290"></canvas>
                     <span>BINGO</span>
+                    <small class="char-tag easy">🐣 Più facile</small>
                 </button>
             </div>
 
@@ -507,6 +554,8 @@
         <button type="button" data-d="right" aria-label="Destra">▶</button>
     </div>
 
+    <script src="lib/three.min.js"></script>
+    <script src="assets_bundle.js"></script>
     <script src="engine.js"></script>
     <script>
         /**
@@ -572,6 +621,27 @@
             normale: { label: 'Normale', lives: 3, power: 7, speed: 1.0, scatter: [6, 20], randomTurn: 0.04, release: [0.4, 2.8], invuln: 1.6 }
         };
 
+        const CHAR_MODS = {
+            BINGO: {
+                badge: '🐣 Più facile · Xilofono lungo',
+                enemySpeedMult: 0.85,
+                powerBonusSec: 2.5,
+                invulnBonusSec: 0.6,
+                randomTurnBonus: 0.08,
+                scoreMult: 1.0,
+                extraLivesOnNormal: 1
+            },
+            BLUEY: {
+                badge: '⚡ Più difficile · +50% punti',
+                enemySpeedMult: 1.06,
+                powerBonusSec: -1.0,
+                invulnBonusSec: 0,
+                randomTurnBonus: -0.02,
+                scoreMult: 1.5,
+                extraLivesOnNormal: 0
+            }
+        };
+
         const COSTUMES = [
             { id: 'none', icon: '🚫', name: 'Nessun costume', need: 0 },
             { id: 'party', icon: '🎉', name: 'Cappello da festa', need: 100 },
@@ -584,7 +654,7 @@
         // --- SAVED PROGRESS (stars per level, total stars collected, choices) ---
         const Profile = {
             key: 'bluey_pacman_profile_v2',
-            data: { unlocked: 1, stars: {}, totalDots: 0, costume: 'none', char: 'BLUEY', diff: 'facile', finished: false },
+            data: { unlocked: 1, stars: {}, totalDots: 0, costume: 'none', char: 'BINGO', diff: 'facile', finished: false },
 
             load() {
                 try {
@@ -964,7 +1034,8 @@
                 };
 
                 const boost = Math.min(0.022, (this.level - 1) * 0.003);
-                const sp = this.diff.speed;
+                const cm = this.charMod || CHAR_MODS.BLUEY;
+                const sp = this.diff.speed * cm.enemySpeedMult;
                 const defs = [
                     {
                         x: 8, y: 5, tx: 8, ty: 5,
@@ -1047,23 +1118,21 @@
                 }
                 stopMenuLoop();
 
-                this.ctx = this.canvas.getContext('2d');
-                this.ctx.imageSmoothingEnabled = true;
-                this.ctx.imageSmoothingQuality = 'high';
-
                 const normalized = (char || 'Bluey').trim();
                 this.playerChar = normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+                this.charMod = CHAR_MODS[this.playerChar.toUpperCase()] || CHAR_MODS.BLUEY;
                 const cos = Profile.data.costume;
                 this.costume = (cos !== 'none' && Profile.costumeUnlocked(cos)) ? cos : null;
                 this.diffKey = DIFFS[Profile.data.diff] ? Profile.data.diff : 'facile';
                 this.diff = DIFFS[this.diffKey];
-                this.powerDuration = this.diff.power;
+                this.powerDuration = Math.max(4.5, this.diff.power + this.charMod.powerBonusSec);
+                this.maxLives = this.diff.lives + (this.diffKey === 'normale' ? (this.charMod.extraLivesOnNormal || 0) : 0);
 
                 this.active = true;
                 this.paused = false;
                 this.score = 0;
                 this.runDots = 0;
-                this.lives = this.diff.lives;
+                this.lives = this.maxLives;
                 this.time = 0;
                 this.dustTimer = 0;
                 this.enemyDustTimer = 0;
@@ -1315,9 +1384,10 @@
 
                             let choice = valid[0];
                             if (valid.length > 1) {
+                                const turnChance = Math.max(0.02, this.diff.randomTurn + ((this.charMod && this.charMod.randomTurnBonus) || 0));
                                 if (en.mode === 'frightened' && Math.random() < 0.25) {
                                     choice = valid[1];
-                                } else if (en.mode === 'normal' && Math.random() < this.diff.randomTurn) {
+                                } else if (en.mode === 'normal' && Math.random() < turnChance) {
                                     // Sometimes the chasers get distracted
                                     choice = valid[Math.floor(Math.random() * valid.length)];
                                 }
@@ -1362,8 +1432,9 @@
             },
 
             triggerPowerMode() {
-                this.powerTimer = this.diff.power;
-                this.powerDuration = this.diff.power;
+                const dur = Math.max(4.5, this.diff.power + ((this.charMod && this.charMod.powerBonusSec) || 0));
+                this.powerTimer = dur;
+                this.powerDuration = dur;
                 this.tagCombo = 0;
                 AudioSys.sfx('POWER');
                 GfxEngine.camera.shake(7, 0.25);
@@ -1399,7 +1470,7 @@
                     this.endGame();
                 } else {
                     this.resetPositions();
-                    this.invuln = this.diff.invuln;
+                    this.invuln = this.diff.invuln + ((this.charMod && this.charMod.invulnBonusSec) || 0);
                     this.pauseTimer = 1.2;
                     this.pauseBanner = 'OPS! RIPROVA!';
                 }
@@ -1419,7 +1490,7 @@
                 if (isFinal) d.finished = true;
 
                 // A free heart for the next level
-                const gotHeart = this.lives < this.diff.lives;
+                const gotHeart = this.lives < (this.maxLives || this.diff.lives);
                 if (gotHeart) this.lives += 1;
 
                 this.saveBestScore();
@@ -1495,13 +1566,14 @@
 
                 // Collect dots & xylophones
                 let scoreChanged = false;
+                const mult = (this.charMod && this.charMod.scoreMult) || 1.0;
                 this.items = this.items.filter(it => {
                     const dist = Math.hypot(it.x - this.player.x, it.y - this.player.y);
                     if (dist < 0.48) {
                         const ix = it.x * ts + ts / 2;
                         const iy = it.y * ts + ts / 2;
                         if (it.type === 'dot') {
-                            this.score += 10;
+                            this.score += Math.round(10 * mult);
                             this.dotsCollected += 1;
                             this.runDots += 1;
                             AudioSys.sfx('POP');
@@ -1524,10 +1596,11 @@
                                 GfxEngine.particles.spawnEmote(9.5 * ts, 8.5 * ts, 'PAVLOVA!');
                             }
                         } else if (it.type === 'xylophone') {
-                            this.score += 50;
+                            const xPts = Math.round(50 * mult);
+                            this.score += xPts;
                             this.triggerPowerMode();
                             GfxEngine.particles.spawnBurst(ix, iy, GfxEngine.Palette.Xylophone, 'sparkle');
-                            GfxEngine.particles.spawnPopup(ix, iy, '+50 POWER!', '#1565C0');
+                            GfxEngine.particles.spawnPopup(ix, iy, `+${xPts} POWER!`, '#1565C0');
                             GfxEngine.particles.spawnEmote(this.player.x * ts + ts / 2, this.player.y * ts + ts / 2, 'POWER!');
                         }
                         scoreChanged = true;
@@ -1540,14 +1613,15 @@
                 if (this.bonus.active) {
                     this.bonus.timer -= dt;
                     if (Math.hypot(this.bonus.x - this.player.x, this.bonus.y - this.player.y) < 0.58) {
-                        this.score += 200;
+                        const pPts = Math.round(200 * mult);
+                        this.score += pPts;
                         scoreChanged = true;
                         this.bonus.active = false;
                         AudioSys.sfx('BONUS');
                         const bx = this.bonus.x * ts + ts / 2;
                         const by = this.bonus.y * ts + ts / 2;
                         GfxEngine.particles.spawnBurst(bx, by, ['#FFFFFF', '#F8BBD0', '#C0CA33', '#FF5252'], 'sparkle');
-                        GfxEngine.particles.spawnPopup(bx, by, '+200 PAVLOVA!', '#E65100');
+                        GfxEngine.particles.spawnPopup(bx, by, `+${pPts} PAVLOVA!`, '#E65100');
                     } else if (this.bonus.timer <= 0) {
                         this.bonus.active = false;
                     }
@@ -1577,7 +1651,7 @@
                     if (dist < 0.56) {
                         if (en.mode === 'frightened') {
                             this.tagCombo += 1;
-                            const pts = this.tagCombo === 1 ? 200 : 400;
+                            const pts = Math.round((this.tagCombo === 1 ? 200 : 400) * mult);
                             this.score += pts;
                             scoreChanged = true;
                             en.mode = 'eaten';
@@ -1625,8 +1699,7 @@
             },
 
             render() {
-                this.ctx = this.ctx || this.canvas.getContext('2d');
-                GfxEngine.renderFrame(this.ctx, this);
+                GfxEngine.renderFrame(null, this);
             },
 
             // Fixed-step loop: logic always advances 60 times per real second,
@@ -1675,6 +1748,7 @@
 
             pickChar(c) {
                 Profile.data.char = c;
+                Profile.data.diff = (c === 'BINGO') ? 'facile' : 'normale';
                 Profile.save();
                 this.refresh();
             },
