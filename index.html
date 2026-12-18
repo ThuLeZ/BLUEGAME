@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BLUEY: MUSICAL CHASE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@700;800&display=swap');
+
+        :root {
+            --sky-top: #87CEEB;
+            --sky-bottom: #E0F7FA;
+            --path-bg: #F7E9CA;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: linear-gradient(to bottom, var(--sky-top), var(--sky-bottom));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Chewy', cursive;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 1026px;
+            height: 702px;
+            aspect-ratio: 19 / 13;
+            max-width: 96vw;
+            max-height: 92vh;
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            background: #fff;
+            overflow: hidden;
+            border: 8px solid #fff;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: var(--path-bg);
+        }
+
+        #ui-layer {
+            position: absolute;
+            top: 14px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: none;
+            z-index: 10;
+            gap: 10px;
+        }
+
+        .hud-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hud-panel {
+            background: rgba(255, 255, 255, 0.90);
+            padding: 6px 16px;
+            border-radius: 50px;
+            box-shadow: 0 5px 14px rgba(0, 0, 0, 0.14);
+            color: #2b4b79;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            backdrop-filter: blur(6px);
+            border: 3px solid #fff;
+            transition: opacity 0.25s, transform 0.15s;
+            white-space: nowrap;
+        }
+
+        .hud-panel.lvl-pill {
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 18px;
+            background: #fff8e1;
+            color: #e65100;
+        }
+
+        #vol-btn {
+            pointer-events: auto;
+            cursor: pointer;
+        }
+
+        #vol-btn:hover {
+            transform: scale(1.05);
+        }
+
+        #vol-btn:active {
+            transform: scale(0.96);
+        }
+
+        #msg-panel {
+            background: rgba(227, 242, 253, 0.95);
+            color: #1565c0;
+            border-color: #90caf9;
+            font-size: 24px;
+        }
+
+        .overlay-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(135, 206, 235, 0.72), rgba(224, 247, 250, 0.72));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            text-align: center;
+            padding: 18px;
+            box-sizing: border-box;
+            transition: opacity 0.35s ease;
+        }
+
+        #menu-screen {
+            background: transparent;
+        }
+
+        #menu-bg-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-family: 'Chewy', cursive;
+            font-size: 86px;
+            color: #2b4b79;
+            margin: 0;
+            text-shadow: 5px 5px 0px #fff, 8px 8px 0px rgba(0, 0, 0, 0.12);
+            line-height: 0.95;
+        }
+
+        h2 {
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 24px;
+            color: #fff;
+            background: #ff9f00;
+            padding: 5px 22px;
+            border-radius: 25px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 0px #cc7a00;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-family: 'Nunito', sans-serif;
+            font-weight: 700;
+            font-size: 18px;
+            color: #1e3a5f;
+            max-width: 680px;
+            margin: 8px 0 0 0;
+            line-height: 1.4;
+            background: rgba(255, 255, 255, 0.76);
+            padding: 8px 20px;
+            border-radius: 16px;
+            backdrop-filter: blur(4px);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 28px;
+            margin-top: 18px;
+        }
+
+        .char-btn {
+            background: rgba(255, 255, 255, 0.96);
+            border: 4px solid #fff;
+            border-radius: 24px;
+            padding: 12px 22px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 12px 26px rgba(43, 75, 121, 0.22);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .char-btn:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 18px 32px rgba(43, 75, 121, 0.30);
+        }
+
+        .char-btn canvas {
+            display: block;
+            width: 130px;
+            height: 145px;
+            margin-bottom: 4px;
+        }
+
+        .char-btn span {
+            font-family: 'Chewy', cursive;
+            font-size: 26px;
+            color: #2b4b79;
+            display: block;
+            letter-spacing: 1px;
+        }
+
+        .chasers-badge {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.88);
+            border: 3px solid #fff;
+            border-radius: 50px;
+            padding: 6px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.14);
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 16px;
+            color: #2b4b79;
+        }
+
+        .chasers-badge canvas {
+            display: block;
+            width: 54px;
+            height: 60px;
+        }
+
+        .action-btn {
+            font-family: 'Chewy', cursive;
+            font-size: 28px;
+            padding: 12px 34px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            color: #fff;
+            background: #ff9f00;
+            box-shadow: 0 6px 0 #cc7a00, 0 12px 20px rgba(0, 0, 0, 0.15);
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .action-btn.secondary {
+            background: #4C8CD2;
+            box-shadow: 0 6px 0 #2B4B79, 0 12px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .action-btn:active {
+            transform: translateY(2px);
+        }
+
+        .end-card {
+            background: rgba(255, 255, 255, 0.95);
+            border: 6px solid #fff;
+            border-radius: 32px;
+            padding: 32px 46px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .end-title {
+            font-size: 62px;
+            color: #2b4b79;
+            margin: 0;
+            line-height: 1.05;
+        }
+
+        .end-score {
+            font-family: 'Nunito', sans-serif;
+            font-weight: 800;
+            font-size: 24px;
+            color: #ff9f00;
+            background: #fff8e1;
+            border: 3px solid #ffe082;
+            padding: 8px 24px;
+            border-radius: 30px;
+            margin-top: 16px;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="game-wrapper">
+        <div id="ui-layer">
+            <div class="hud-group">
+                <div class="hud-panel">⭐ <span id="score-el">0</span></div>
+                <div class="hud-panel">🏆 <span id="best-el">0</span></div>
+                <div class="hud-panel lvl-pill">LVL <span id="level-el">1</span></div>
+            </div>
+
+            <div id="msg-panel" class="hud-panel" style="opacity:0">READY!</div>
+
+            <div class="hud-group">
+                <div id="lives-el" class="hud-panel">❤️❤️❤️</div>
+                <button id="vol-btn" class="hud-panel" type="button" onclick="AudioSys.toggle()">
+                    <span id="vol-icon">🎵</span> <span id="vol-el">ON</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 19x13 Pac-Man Grid @ 150px/tile = 2850x1950 Ultra-HD -->
+        <canvas id="gameCanvas" width="2850" height="1950"></canvas>
+
+        <div id="menu-screen" class="overlay-screen">
+            <canvas id="menu-bg-canvas" width="1026" height="702"></canvas>
+            <h1>BLUEY</h1>
+            <h2>PAC-CHASE IN GIARDINO</h2>
+            <p class="subtitle">
+                Raccogli tutte le <b>Stelline</b> nel labirinto ed usa gli <b>Xilofoni Magici</b> negli angoli per inseguire Papà e Mamma! (Frecce o WASD)
+            </p>
+
+            <div class="btn-group">
+                <button class="char-btn" type="button" onclick="Game.start('BLUEY')">
+                    <canvas id="preview-bluey" width="260" height="290"></canvas>
+                    <span>BLUEY</span>
+                </button>
+                <button class="char-btn" type="button" onclick="Game.start('BINGO')">
+                    <canvas id="preview-bingo" width="260" height="290"></canvas>
+                    <span>BINGO</span>
+                </button>
+            </div>
+
+            <div class="chasers-badge">
+                <canvas id="preview-bandit" width="108" height="120"></canvas>
+                <span>Attento a Papà Bandit e Mamma Chilli!</span>
+                <canvas id="preview-chilli" width="108" height="120"></canvas>
+            </div>
+        </div>
+
+        <div id="end-screen" class="overlay-screen hidden">
+            <div class="end-card">
+                <div id="end-title" class="end-title">OH BISCOTTI!</div>
+                <p id="end-subtitle" class="subtitle" style="background:none; padding:0;"></p>
+                <div id="end-score" class="end-score">Punteggio: 0</div>
+                <div class="btn-group" style="margin-top: 24px; gap: 20px;">
+                    <button class="action-btn" type="button" onclick="Game.start(Game.playerChar)">Gioca ancora</button>
+                    <button class="action-btn secondary" type="button" onclick="Game.showMenu()">Menu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="engine.js"></script>
+    <script>
+        /**
+         * BLUEY: MUSICAL CHASE — True Pac-Man Mode
+         * Bluey / Bingo vs. Bandit (Blinky Chaser) & Chilli (Pinky Ambusher)
+         */
+
+        const STORAGE_BEST_KEY = 'bluey_pacman_best';
+
+        // --- AUDIO SYSTEM (Melodica/Flute + Walking Bass Synth) ---
+        const AudioSys = {
+            ctx: null,
+            isOn: true,
+            tempo: 144,
+            isPlaying: false,
+            timer: null,
+
+            melody: [
+                { n: 'E4', l: 0.5, b: 'C3' }, { n: 'G4', l: 0.5, b: 'G2' }, { n: 'C5', l: 1.0, b: 'C3' },
+                { n: 'E4', l: 0.5, b: 'G2' }, { n: 'G4', l: 0.5, b: 'C3' }, { n: 'C5', l: 1.0, b: 'E3' },
+                { n: 'F4', l: 0.5, b: 'F2' }, { n: 'A4', l: 0.5, b: 'C3' }, { n: 'C5', l: 1.0, b: 'F2' },
+                { n: 'F4', l: 0.5, b: 'C3' }, { n: 'A4', l: 0.5, b: 'F2' }, { n: 'C5', l: 1.0, b: 'A2' },
+                { n: 'D4', l: 0.5, b: 'G2' }, { n: 'G4', l: 0.5, b: 'D3' }, { n: 'B4', l: 1.0, b: 'G2' },
+                { n: 'D4', l: 0.5, b: 'D3' }, { n: 'G4', l: 0.5, b: 'B2' }, { n: 'B4', l: 1.0, b: 'G2' },
+                { n: 'C5', l: 0.5, b: 'C3' }, { n: 'B4', l: 0.5, b: 'B2' }, { n: 'A4', l: 0.5, b: 'A2' }, { n: 'G4', l: 0.5, b: 'G2' },
+                { n: 'F4', l: 0.5, b: 'F2' }, { n: 'E4', l: 0.5, b: 'E2' }, { n: 'D4', l: 0.5, b: 'G2' }, { n: 'C4', l: 0.5, b: 'C3' }
+            ],
+            noteIdx: 0,
+            nextTime: 0,
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+            },
+
+            playTone(midiName, len, when) {
+                if (!this.isOn || !this.ctx) return;
+                const freqs = { 'C4': 261.6, 'D4': 293.7, 'E4': 329.6, 'F4': 349.2, 'G4': 392.0, 'A4': 440.0, 'B4': 493.9, 'C5': 523.3 };
+                const f = freqs[midiName];
+                if (!f) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const t = when || this.ctx.currentTime;
+
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(f, t);
+
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(0.10, t + 0.04);
+                gain.gain.linearRampToValueAtTime(0.001, t + len - 0.02);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + len);
+            },
+
+            playBass(midiName, len, when) {
+                if (!this.isOn || !this.ctx) return;
+                const freqs = {
+                    'E2': 82.41, 'F2': 87.31, 'G2': 98.00, 'A2': 110.00, 'B2': 123.47,
+                    'C3': 130.81, 'D3': 146.83, 'E3': 164.81
+                };
+                const f = freqs[midiName];
+                if (!f) return;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const t = when || this.ctx.currentTime;
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, t);
+
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.linearRampToValueAtTime(0.08, t + 0.03);
+                gain.gain.linearRampToValueAtTime(0.001, t + len * 0.85);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + len);
+            },
+
+            start() {
+                this.init();
+                if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
+                clearTimeout(this.timer);
+                this.isPlaying = true;
+                this.noteIdx = 0;
+                this.nextTime = this.ctx.currentTime + 0.05;
+                this.schedule();
+            },
+
+            stop() {
+                this.isPlaying = false;
+                clearTimeout(this.timer);
+            },
+
+            toggle() {
+                this.isOn = !this.isOn;
+                const label = document.getElementById('vol-el');
+                const icon = document.getElementById('vol-icon');
+                if (label) label.innerText = this.isOn ? 'ON' : 'OFF';
+                if (icon) icon.innerText = this.isOn ? '🎵' : '🔇';
+
+                if (this.isOn) {
+                    if (Game.active) this.start();
+                } else {
+                    clearTimeout(this.timer);
+                }
+            },
+
+            schedule() {
+                if (!this.isPlaying || !this.isOn || !this.ctx) return;
+                const beatSec = 60 / this.tempo;
+                while (this.nextTime < this.ctx.currentTime + 0.12) {
+                    const n = this.melody[this.noteIdx];
+                    const dur = n.l * beatSec;
+                    this.playTone(n.n, dur, this.nextTime);
+                    if (n.b) this.playBass(n.b, dur, this.nextTime);
+                    this.nextTime += dur;
+                    this.noteIdx = (this.noteIdx + 1) % this.melody.length;
+                }
+                this.timer = setTimeout(() => this.schedule(), 25);
+            },
+
+            sfx(type) {
+                if (!this.ctx || !this.isOn) return;
+                const t = this.ctx.currentTime;
+
+                if (type === 'POP') {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(500, t);
+                    o.frequency.exponentialRampToValueAtTime(880, t + 0.07);
+                    g.gain.setValueAtTime(0.08, t);
+                    g.gain.linearRampToValueAtTime(0.001, t + 0.08);
+                    o.start(t); o.stop(t + 0.08);
+                } else if (type === 'POWER') {
+                    const o = this.ctx.createOscillator();
+                    const g = this.ctx.createGain();
+                    o.connect(g); g.connect(this.ctx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(660, t);
+                    o.frequency.linearRampToValueAtTime(1320, t + 0.35);
+                    g.gain.setValueAtTime(0.13, t);
+                    g.gain.linearRampToValueAtTime(0.001, t + 0.38);
+                    o.start(t); o.stop(t + 0.38);
+                } else if (type === 'TAG') {
+                    [659.25, 987.77].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.type = 'triangle';
+                        const start = t + i * 0.07;
+                        o.frequency.setValueAtTime(freq, start);
+                        g.gain.setValueAtTime(0.14, start);
+                        g.gain.linearRampToValueAtTime(0.001, start + 0.16);
+                        o.start(start); o.stop(start + 0.16);
+                    });
+                } else if (type === 'BONUS') {
+                    [523.25, 659.25, 783.99].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.type = 'sine';
+                        const start = t + i * 0.06;
+                        o.frequency.setValueAtTime(freq, start);
+                        g.gain.setValueAtTime(0.13, start);
+                        g.gain.linearRampToValueAtTime(0.001, start + 0.18);
+                        o.start(start); o.stop(start + 0.18);
+                    });
+                } else if (type === 'WIN') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.type = 'triangle';
+                        const start = t + i * 0.09;
+                        o.frequency.setValueAtTime(freq, start);
+                        g.gain.setValueAtTime(0.14, start);
+                        g.gain.linearRampToValueAtTime(0.001, start + 0.25);
+                        o.start(start); o.stop(start + 0.25);
+                    });
+                } else if (type === 'LOSE') {
+                    [392.0, 349.23, 329.63, 261.63].forEach((freq, i) => {
+                        const o = this.ctx.createOscillator();
+                        const g = this.ctx.createGain();
+                        o.connect(g); g.connect(this.ctx.destination);
+                        o.type = 'triangle';
+                        const start = t + i * 0.11;
+                        o.frequency.setValueAtTime(freq, start);
+                        g.gain.setValueAtTime(0.13, start);
+                        g.gain.linearRampToValueAtTime(0.001, start + 0.22);
+                        o.start(start); o.stop(start + 0.22);
+                    });
+                }
+            }
+        };
+
+        // --- GAME LOGIC ---
+        const Game = {
+            canvas: document.getElementById('gameCanvas'),
+            ctx: null,
+
+            active: false,
+            playerChar: 'Bluey',
+            score: 0,
+            highScore: 0,
+            level: 1,
+            lives: 3,
+            time: 0,
+            rafId: null,
+            pauseTimer: 0,
+            pauseBanner: '',
+            dustTimer: 0,
+            enemyDustTimer: 0,
+
+            powerTimer: 0,
+            tagCombo: 0,
+            dotsCollected: 0,
+            bonusTriggers: [30, 75],
+            nextBonusIdx: 0,
+            bonus: { active: false, x: 9, y: 8, timer: 0 },
+
+            tunnelRow: 6,
+            tileSize: 150,
+
+            // Symmetrical 19x13 Pac-Man Maze:
+            // 0 = corridor + dot, 1 = 2.5D hedge wall, 2 = empty corridor (warp/spawn/bonus),
+            // 3 = corner Magic Xylophone, 4 = center cubby house, 5 = garden gate (9,4)
+            map: [
+                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+                [1, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+                [1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+                [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                [1, 0, 1, 1, 0, 1, 0, 1, 1, 5, 1, 1, 0, 1, 0, 1, 1, 0, 1],
+                [1, 0, 0, 0, 0, 1, 0, 1, 4, 4, 4, 1, 0, 1, 0, 0, 0, 0, 1],
+                [2, 0, 1, 1, 0, 0, 0, 1, 4, 4, 4, 1, 0, 0, 0, 1, 1, 0, 2],
+                [1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1],
+                [1, 0, 1, 1, 0, 1, 0, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 1],
+                [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                [1, 0, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1],
+                [1, 3, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 3, 1],
+                [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+            ],
+
+            player: {
+                x: 9, y: 11, tx: 9, ty: 11,
+                dir: { x: 0, y: 0 },
+                nextDir: { x: 0, y: 0 },
+                facing: 1,
+                isMoving: false,
+                lookX: 1,
+                lookY: 0
+            },
+            enemies: [],
+            items: [],
+
+            loadBestScore() {
+                try {
+                    const saved = parseInt(localStorage.getItem(STORAGE_BEST_KEY) || '0', 10);
+                    this.highScore = Number.isFinite(saved) ? saved : 0;
+                } catch (_) {
+                    this.highScore = 0;
+                }
+                const el = document.getElementById('best-el');
+                if (el) el.innerText = this.highScore;
+            },
+
+            saveBestScore() {
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    try {
+                        localStorage.setItem(STORAGE_BEST_KEY, String(this.highScore));
+                    } catch (_) {}
+                }
+                document.getElementById('best-el').innerText = this.highScore;
+            },
+
+            isWalkableForPlayer(x, y) {
+                if (y === this.tunnelRow && (x < 0 || x >= this.map[0].length)) return true;
+                if (y < 0 || y >= this.map.length || x < 0 || x >= this.map[0].length) return false;
+                const cell = this.map[y][x];
+                return cell === 0 || cell === 2 || cell === 3;
+            },
+
+            isWalkableForEnemy(x, y, en) {
+                if (y === this.tunnelRow && (x < 0 || x >= this.map[0].length)) return true;
+                if (y < 0 || y >= this.map.length || x < 0 || x >= this.map[0].length) return false;
+                const cell = this.map[y][x];
+                if (cell === 0 || cell === 2 || cell === 3) return true;
+                if (cell === 4 || cell === 5) {
+                    return en.state === 'inHouse' || en.state === 'exiting' || en.mode === 'eaten';
+                }
+                return false;
+            },
+
+            // BFS shortest step back to cubby house (9, 5) for eaten enemies
+            findNextStepToHouse(sx, sy) {
+                const goalX = 9;
+                const goalY = 5;
+                if (sx === goalX && sy === goalY) return null;
+
+                const cols = this.map[0].length;
+                const rows = this.map.length;
+                const visited = Array.from({ length: rows }, () => Array(cols).fill(false));
+                const queue = [];
+
+                const dirs = [{ x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }];
+                visited[sy][sx] = true;
+
+                for (const d of dirs) {
+                    let nx = sx + d.x;
+                    const ny = sy + d.y;
+                    if (ny === this.tunnelRow && nx < 0) nx = cols - 1;
+                    else if (ny === this.tunnelRow && nx >= cols) nx = 0;
+
+                    if (ny >= 0 && ny < rows && nx >= 0 && nx < cols && this.map[ny][nx] !== 1 && !visited[ny][nx]) {
+                        visited[ny][nx] = true;
+                        queue.push({ x: nx, y: ny, firstDir: d });
+                    }
+                }
+
+                while (queue.length > 0) {
+                    const cur = queue.shift();
+                    if (cur.x === goalX && cur.y === goalY) return cur.firstDir;
+
+                    for (const d of dirs) {
+                        let nx = cur.x + d.x;
+                        const ny = cur.y + d.y;
+                        if (ny === this.tunnelRow && nx < 0) nx = cols - 1;
+                        else if (ny === this.tunnelRow && nx >= cols) nx = 0;
+
+                        if (ny >= 0 && ny < rows && nx >= 0 && nx < cols && this.map[ny][nx] !== 1 && !visited[ny][nx]) {
+                            visited[ny][nx] = true;
+                            queue.push({ x: nx, y: ny, firstDir: cur.firstDir });
+                        }
+                    }
+                }
+                return null;
+            },
+
+            init() {
+                this.ctx = this.canvas.getContext('2d');
+                this.ctx.imageSmoothingEnabled = true;
+                this.ctx.imageSmoothingQuality = 'high';
+                this.tileSize = 150;
+                this.loadBestScore();
+                GfxEngine.init(this.canvas, this.map, this.tileSize);
+            },
+
+            spawnItemsForLevel() {
+                this.items = [];
+                for (let y = 0; y < this.map.length; y++) {
+                    for (let x = 0; x < this.map[0].length; x++) {
+                        if (this.map[y][x] === 0) {
+                            this.items.push({ x, y, type: 'dot' });
+                        } else if (this.map[y][x] === 3) {
+                            this.items.push({ x, y, type: 'xylophone' });
+                        }
+                    }
+                }
+                this.dotsCollected = 0;
+                this.nextBonusIdx = 0;
+                this.bonus = { active: false, x: 9, y: 8, timer: 0 };
+            },
+
+            resetPositions() {
+                this.powerTimer = 0;
+                this.tagCombo = 0;
+                this.player = {
+                    x: 9, y: 11, tx: 9, ty: 11,
+                    dir: { x: 0, y: 0 },
+                    nextDir: { x: 0, y: 0 },
+                    facing: 1,
+                    isMoving: false,
+                    lookX: 1,
+                    lookY: 0
+                };
+
+                const speedBoost = Math.min(0.022, (this.level - 1) * 0.005);
+                this.enemies = [
+                    {
+                        x: 8, y: 5, tx: 8, ty: 5,
+                        type: 'Bandit',
+                        role: 'chaser',
+                        state: 'inHouse',
+                        mode: 'normal',
+                        releaseTimer: 0.4,
+                        exitDir: -1,
+                        dir: { x: 0, y: -1 },
+                        baseSpeed: 0.062 + speedBoost,
+                        facing: -1,
+                        lookX: -1,
+                        lookY: 0
+                    },
+                    {
+                        x: 10, y: 5, tx: 10, ty: 5,
+                        type: 'Chilli',
+                        role: 'ambusher',
+                        state: 'inHouse',
+                        mode: 'normal',
+                        releaseTimer: 2.8,
+                        exitDir: 1,
+                        dir: { x: 0, y: -1 },
+                        baseSpeed: 0.058 + speedBoost,
+                        facing: 1,
+                        lookX: 1,
+                        lookY: 0
+                    }
+                ];
+            },
+
+            updateHud() {
+                document.getElementById('score-el').innerText = this.score;
+                document.getElementById('level-el').innerText = this.level;
+                document.getElementById('lives-el').innerText = '❤️'.repeat(Math.max(0, this.lives)) || '💔';
+                this.saveBestScore();
+            },
+
+            start(char) {
+                this.init();
+                if (this.rafId !== null) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+                stopMenuLoop();
+
+                const normalized = (char || 'Bluey').trim();
+                this.playerChar = normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+
+                this.active = true;
+                this.score = 0;
+                this.level = 1;
+                this.lives = 3;
+                this.time = 0;
+                this.dustTimer = 0;
+                this.enemyDustTimer = 0;
+
+                this.spawnItemsForLevel();
+                this.resetPositions();
+                GfxEngine.reset();
+                GfxEngine.particles.spawnEmote(9.5 * this.tileSize, 11.5 * this.tileSize, 'Wackadoo!');
+
+                this.pauseTimer = 0.8;
+                this.pauseBanner = 'READY!';
+                this.updateHud();
+
+                document.getElementById('menu-screen').classList.add('hidden');
+                document.getElementById('end-screen').classList.add('hidden');
+
+                if (AudioSys.isOn) AudioSys.start();
+                this.loop();
+            },
+
+            showMenu() {
+                this.active = false;
+                if (this.rafId !== null) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+                AudioSys.stop();
+                document.getElementById('end-screen').classList.add('hidden');
+                document.getElementById('menu-screen').classList.remove('hidden');
+                document.getElementById('msg-panel').style.opacity = 0;
+                startMenuLoop();
+            },
+
+            requestDirection(req) {
+                if (!this.active) return;
+                this.player.nextDir = { x: req.x, y: req.y };
+
+                // Instant 180-degree mid-tile reversal (authentic Pac-Man feel)
+                const cur = this.player.dir;
+                if ((cur.x !== 0 || cur.y !== 0) && req.x === -cur.x && req.y === -cur.y) {
+                    this.player.dir = { x: req.x, y: req.y };
+                    if (req.x !== 0) this.player.facing = req.x > 0 ? 1 : -1;
+                    if (Math.hypot(this.player.tx - this.player.x, this.player.ty - this.player.y) > 0.01) {
+                        const nextTx = this.player.tx + req.x;
+                        const nextTy = this.player.ty + req.y;
+                        if (this.isWalkableForPlayer(nextTx, nextTy)) {
+                            this.player.tx = nextTx;
+                            this.player.ty = nextTy;
+                        }
+                    }
+                } else if (cur.x === 0 && cur.y === 0) {
+                    if (this.isWalkableForPlayer(this.player.tx + req.x, this.player.ty + req.y)) {
+                        this.player.dir = { x: req.x, y: req.y };
+                    }
+                }
+            },
+
+            updatePlayer(dt) {
+                const ts = this.tileSize;
+                const cols = this.map[0].length;
+                const speed = 0.088;
+                const dx = this.player.tx - this.player.x;
+                const dy = this.player.ty - this.player.y;
+                let moved = false;
+
+                if (Math.abs(dx) < speed && Math.abs(dy) < speed) {
+                    this.player.x = this.player.tx;
+                    this.player.y = this.player.ty;
+
+                    const nd = this.player.nextDir;
+                    if ((nd.x !== 0 || nd.y !== 0) && this.isWalkableForPlayer(this.player.tx + nd.x, this.player.ty + nd.y)) {
+                        this.player.dir = { x: nd.x, y: nd.y };
+                    }
+
+                    const nx = this.player.tx + this.player.dir.x;
+                    const ny = this.player.ty + this.player.dir.y;
+                    if ((this.player.dir.x !== 0 || this.player.dir.y !== 0) && this.isWalkableForPlayer(nx, ny)) {
+                        // Warp tunnel check
+                        if (ny === this.tunnelRow && nx < 0) {
+                            this.player.x = cols - 0.5;
+                            this.player.tx = cols - 1;
+                            this.player.ty = this.tunnelRow;
+                        } else if (ny === this.tunnelRow && nx >= cols) {
+                            this.player.x = -0.5;
+                            this.player.tx = 0;
+                            this.player.ty = this.tunnelRow;
+                        } else {
+                            this.player.tx = nx;
+                            this.player.ty = ny;
+                        }
+                        if (this.player.dir.x !== 0) this.player.facing = this.player.dir.x > 0 ? 1 : -1;
+                        moved = true;
+                    }
+                } else {
+                    this.player.x += Math.sign(dx) * speed;
+                    this.player.y += Math.sign(dy) * speed;
+                    moved = true;
+                }
+
+                this.player.isMoving = moved;
+                if (this.player.dir.x !== 0 || this.player.dir.y !== 0) {
+                    this.player.lookX = this.player.dir.x;
+                    this.player.lookY = this.player.dir.y;
+                } else {
+                    this.player.lookX = this.player.facing;
+                    this.player.lookY = 0;
+                }
+
+                if (moved) {
+                    this.dustTimer += dt;
+                    if (this.dustTimer >= 0.14) {
+                        this.dustTimer = 0;
+                        GfxEngine.particles.spawnDust(this.player.x * ts + ts / 2, this.player.y * ts + ts * 0.85);
+                    }
+                }
+            },
+
+            updateEnemies(dt) {
+                const ts = this.tileSize;
+                const cols = this.map[0].length;
+                let anyMoved = false;
+
+                for (const en of this.enemies) {
+                    // Eye look vector toward player (or movement dir if eaten)
+                    if (en.mode === 'eaten') {
+                        en.lookX = en.dir.x || en.facing;
+                        en.lookY = en.dir.y || 0;
+                    } else {
+                        const lx = this.player.x - en.x;
+                        const ly = this.player.y - en.y;
+                        const ld = Math.hypot(lx, ly) || 1;
+                        en.lookX = lx / ld;
+                        en.lookY = ly / ld;
+                    }
+
+                    if (en.state === 'inHouse') {
+                        en.releaseTimer -= dt;
+                        if (en.releaseTimer <= 0) {
+                            en.state = 'exiting';
+                        }
+                        continue;
+                    }
+
+                    const curSpeed = en.mode === 'eaten'
+                        ? 0.13
+                        : (en.mode === 'frightened' ? 0.042 : en.baseSpeed);
+
+                    const edx = en.tx - en.x;
+                    const edy = en.ty - en.y;
+
+                    if (Math.abs(edx) < curSpeed && Math.abs(edy) < curSpeed) {
+                        en.x = en.tx;
+                        en.y = en.ty;
+
+                        if (en.mode === 'eaten') {
+                            if (en.x === 9 && en.y === 5) {
+                                en.mode = 'normal';
+                                en.state = 'exiting';
+                                en.releaseTimer = 0.25;
+                                continue;
+                            }
+                            const step = this.findNextStepToHouse(en.x, en.y);
+                            if (step) {
+                                en.dir = step;
+                                let ntx = en.x + step.x;
+                                const nty = en.y + step.y;
+                                if (nty === this.tunnelRow && ntx < 0) {
+                                    en.x = cols - 0.5;
+                                    en.tx = cols - 1;
+                                    en.ty = this.tunnelRow;
+                                } else if (nty === this.tunnelRow && ntx >= cols) {
+                                    en.x = -0.5;
+                                    en.tx = 0;
+                                    en.ty = this.tunnelRow;
+                                } else {
+                                    en.tx = ntx;
+                                    en.ty = nty;
+                                }
+                                if (step.x !== 0) en.facing = step.x > 0 ? 1 : -1;
+                                anyMoved = true;
+                            }
+                            continue;
+                        }
+
+                        if (en.state === 'exiting') {
+                            if (en.x !== 9) {
+                                const sx = Math.sign(9 - en.x);
+                                en.dir = { x: sx, y: 0 };
+                                en.tx = en.x + sx;
+                                en.ty = en.y;
+                                en.facing = sx > 0 ? 1 : -1;
+                            } else if (en.y > 3) {
+                                en.dir = { x: 0, y: -1 };
+                                en.tx = 9;
+                                en.ty = en.y - 1;
+                            } else {
+                                en.state = 'active';
+                                en.dir = { x: en.exitDir, y: 0 };
+                                en.tx = 9 + en.exitDir;
+                                en.ty = 3;
+                                en.facing = en.exitDir;
+                            }
+                            anyMoved = true;
+                            continue;
+                        }
+
+                        // Active chase / ambush / frightened intersection decision
+                        const dirs = [{ x: 0, y: -1 }, { x: 0, y: 1 }, { x: -1, y: 0 }, { x: 1, y: 0 }];
+                        let valid = dirs.filter(d => this.isWalkableForEnemy(en.tx + d.x, en.ty + d.y, en));
+
+                        // Pac-Man no-reverse rule unless dead-end
+                        const noReverse = valid.filter(d => !(d.x === -en.dir.x && d.y === -en.dir.y));
+                        if (noReverse.length > 0) valid = noReverse;
+
+                        if (valid.length > 0) {
+                            let targetX = this.player.x;
+                            let targetY = this.player.y;
+                            if (en.role === 'ambusher' && en.mode === 'normal') {
+                                targetX = this.player.x + this.player.dir.x * 4;
+                                targetY = this.player.y + this.player.dir.y * 4;
+                            }
+
+                            valid.sort((a, b) => {
+                                const da = Math.hypot((en.tx + a.x) - targetX, (en.ty + a.y) - targetY);
+                                const db = Math.hypot((en.tx + b.x) - targetX, (en.ty + b.y) - targetY);
+                                return en.mode === 'frightened' ? (db - da) : (da - db);
+                            });
+
+                            const choice = (en.mode === 'frightened' && valid.length > 1 && Math.random() < 0.25)
+                                ? valid[1]
+                                : valid[0];
+
+                            en.dir = choice;
+                            const ntx = en.tx + choice.x;
+                            const nty = en.ty + choice.y;
+                            if (nty === this.tunnelRow && ntx < 0) {
+                                en.x = cols - 0.5;
+                                en.tx = cols - 1;
+                                en.ty = this.tunnelRow;
+                            } else if (nty === this.tunnelRow && ntx >= cols) {
+                                en.x = -0.5;
+                                en.tx = 0;
+                                en.ty = this.tunnelRow;
+                            } else {
+                                en.tx = ntx;
+                                en.ty = nty;
+                            }
+                            if (choice.x !== 0) en.facing = choice.x > 0 ? 1 : -1;
+                            anyMoved = true;
+                        }
+                    } else {
+                        en.x += Math.sign(edx) * curSpeed;
+                        en.y += Math.sign(edy) * curSpeed;
+                        anyMoved = true;
+                    }
+                }
+
+                if (anyMoved) {
+                    this.enemyDustTimer += dt;
+                    if (this.enemyDustTimer >= 0.24) {
+                        this.enemyDustTimer = 0;
+                        this.enemies.forEach(en => {
+                            if (en.state === 'active' && en.mode === 'normal') {
+                                GfxEngine.particles.spawnDust(en.x * ts + ts / 2, en.y * ts + ts * 0.85);
+                            }
+                        });
+                    }
+                }
+            },
+
+            triggerPowerMode() {
+                this.powerTimer = 7.0;
+                this.tagCombo = 0;
+                AudioSys.sfx('POWER');
+                GfxEngine.camera.shake(13, 0.32);
+                GfxEngine.camera.pulseZoom(0.04);
+
+                this.enemies.forEach(en => {
+                    if (en.mode !== 'eaten') {
+                        en.mode = 'frightened';
+                        if (en.state === 'active') {
+                            const rev = { x: -en.dir.x, y: -en.dir.y };
+                            en.dir = rev;
+                            if (Math.hypot(en.tx - en.x, en.ty - en.y) > 0.01) {
+                                const ntx = en.tx + rev.x;
+                                const nty = en.ty + rev.y;
+                                if (this.isWalkableForEnemy(ntx, nty, en)) {
+                                    en.tx = ntx;
+                                    en.ty = nty;
+                                }
+                            }
+                            if (rev.x !== 0) en.facing = rev.x > 0 ? 1 : -1;
+                        }
+                    }
+                });
+            },
+
+            handleCaught() {
+                this.lives -= 1;
+                AudioSys.sfx('LOSE');
+                GfxEngine.camera.shake(18, 0.4);
+                this.updateHud();
+
+                if (this.lives <= 0) {
+                    this.endGame();
+                } else {
+                    this.resetPositions();
+                    this.pauseTimer = 1.2;
+                    this.pauseBanner = 'OH NO!';
+                }
+            },
+
+            nextLevel() {
+                this.level += 1;
+                AudioSys.sfx('WIN');
+                this.spawnItemsForLevel();
+                this.resetPositions();
+                this.pauseTimer = 1.4;
+                this.pauseBanner = `LIVELLO ${this.level}!`;
+                this.updateHud();
+            },
+
+            update() {
+                if (!this.active) return;
+                const dt = 0.016;
+                const ts = this.tileSize;
+                this.time += dt;
+
+                const msg = document.getElementById('msg-panel');
+
+                // Brief ready / caught / level-up pause
+                if (this.pauseTimer > 0) {
+                    this.pauseTimer -= dt;
+                    msg.innerText = this.pauseBanner;
+                    msg.style.opacity = 1;
+                    GfxEngine.update(dt, this);
+                    if (this.pauseTimer <= 0 && this.powerTimer <= 0) {
+                        msg.style.opacity = 0;
+                    }
+                    return;
+                }
+
+                this.updatePlayer(dt);
+
+                // Collect dots & xylophones
+                let scoreChanged = false;
+                this.items = this.items.filter(it => {
+                    const dist = Math.hypot(it.x - this.player.x, it.y - this.player.y);
+                    if (dist < 0.48) {
+                        const ix = it.x * ts + ts / 2;
+                        const iy = it.y * ts + ts / 2;
+                        if (it.type === 'dot') {
+                            this.score += 10;
+                            this.dotsCollected += 1;
+                            AudioSys.sfx('POP');
+                            GfxEngine.particles.spawnBurst(ix, iy, ['#FFD54F', '#FFF176', '#FFFFFF'], 'burst');
+
+                            if (this.nextBonusIdx < this.bonusTriggers.length &&
+                                this.dotsCollected >= this.bonusTriggers[this.nextBonusIdx]) {
+                                this.nextBonusIdx += 1;
+                                this.bonus = { active: true, x: 9, y: 8, timer: 10.0 };
+                                GfxEngine.particles.spawnEmote(9.5 * ts, 8.5 * ts, 'PAVLOVA!');
+                            }
+                        } else if (it.type === 'xylophone') {
+                            this.score += 50;
+                            this.triggerPowerMode();
+                            GfxEngine.particles.spawnBurst(ix, iy, GfxEngine.Palette.Xylophone, 'sparkle');
+                            GfxEngine.particles.spawnPopup(ix, iy, '+50 POWER!', '#1565C0');
+                            GfxEngine.particles.spawnEmote(this.player.x * ts + ts / 2, this.player.y * ts + ts / 2, 'POWER!');
+                        }
+                        scoreChanged = true;
+                        return false;
+                    }
+                    return true;
+                });
+
+                // Bonus Giant Pavlova
+                if (this.bonus.active) {
+                    this.bonus.timer -= dt;
+                    if (Math.hypot(this.bonus.x - this.player.x, this.bonus.y - this.player.y) < 0.58) {
+                        this.score += 200;
+                        scoreChanged = true;
+                        this.bonus.active = false;
+                        AudioSys.sfx('BONUS');
+                        const bx = this.bonus.x * ts + ts / 2;
+                        const by = this.bonus.y * ts + ts / 2;
+                        GfxEngine.particles.spawnBurst(bx, by, ['#FFFFFF', '#F8BBD0', '#C0CA33', '#FF5252'], 'sparkle');
+                        GfxEngine.particles.spawnPopup(bx, by, '+200 PAVLOVA!', '#E65100');
+                    } else if (this.bonus.timer <= 0) {
+                        this.bonus.active = false;
+                    }
+                }
+
+                // Power Mode timer
+                if (this.powerTimer > 0) {
+                    this.powerTimer -= dt;
+                    if (this.powerTimer <= 0) {
+                        this.powerTimer = 0;
+                        this.enemies.forEach(en => {
+                            if (en.mode === 'frightened') en.mode = 'normal';
+                        });
+                        msg.style.opacity = 0;
+                    } else {
+                        msg.innerText = `❄️ POWER! ${this.powerTimer.toFixed(1)}s`;
+                        msg.style.opacity = 1;
+                    }
+                }
+
+                this.updateEnemies(dt);
+
+                // Player vs Bandit & Chilli collisions
+                for (const en of this.enemies) {
+                    if (en.state !== 'active' && en.mode !== 'frightened') continue;
+                    const dist = Math.hypot(en.x - this.player.x, en.y - this.player.y);
+                    if (dist < 0.56) {
+                        if (en.mode === 'frightened') {
+                            this.tagCombo += 1;
+                            const pts = this.tagCombo === 1 ? 200 : 400;
+                            this.score += pts;
+                            scoreChanged = true;
+                            en.mode = 'eaten';
+                            AudioSys.sfx('TAG');
+                            GfxEngine.camera.shake(10, 0.25);
+                            const ex = en.x * ts + ts / 2;
+                            const ey = en.y * ts + ts / 2;
+                            GfxEngine.particles.spawnBurst(ex, ey, ['#81D4FA', '#FFFFFF', '#FFD54F'], 'sparkle');
+                            GfxEngine.particles.spawnPopup(ex, ey, `+${pts}`, '#1565C0');
+                            GfxEngine.particles.spawnEmote(ex, ey, 'PRESO!');
+                        } else if (en.mode === 'normal') {
+                            if (scoreChanged) this.updateHud();
+                            this.handleCaught();
+                            return;
+                        }
+                    }
+                }
+
+                if (scoreChanged) this.updateHud();
+
+                GfxEngine.update(dt, this);
+
+                if (this.items.length === 0) {
+                    this.nextLevel();
+                }
+            },
+
+            endGame() {
+                this.active = false;
+                if (this.rafId !== null) {
+                    cancelAnimationFrame(this.rafId);
+                    this.rafId = null;
+                }
+                AudioSys.stop();
+                this.saveBestScore();
+                this.render();
+
+                document.getElementById('msg-panel').style.opacity = 0;
+                document.getElementById('end-title').innerText = 'OH BISCOTTI!';
+                document.getElementById('end-subtitle').innerText = `Bandit e Chilli ti hanno acchiappato al Livello ${this.level}!`;
+                document.getElementById('end-score').innerText = `Punteggio: ${this.score}  |  Record: ${this.highScore}`;
+                document.getElementById('end-screen').classList.remove('hidden');
+            },
+
+            render() {
+                GfxEngine.renderFrame(this.ctx, this);
+            },
+
+            loop() {
+                if (!this.active) return;
+                this.update();
+                if (!this.active) return;
+                this.render();
+                this.rafId = requestAnimationFrame(() => this.loop());
+            }
+        };
+
+        // --- ANIMATED MENU LOOP ---
+        let menuRafId = null;
+        let menuTime = 0;
+
+        function renderMenuFrame() {
+            if (Game.active) {
+                menuRafId = null;
+                return;
+            }
+            menuTime += 0.016;
+
+            const bgCanvas = document.getElementById('menu-bg-canvas');
+            if (bgCanvas) {
+                const bgCtx = bgCanvas.getContext('2d');
+                GfxEngine.renderMenuBackground(bgCtx, bgCanvas.width, bgCanvas.height, menuTime);
+            }
+
+            const heroPortraits = [
+                { id: 'preview-bluey', type: 'Bluey', phase: 0 },
+                { id: 'preview-bingo', type: 'Bingo', phase: 1.2 }
+            ];
+            heroPortraits.forEach(({ id, type, phase }) => {
+                const canvas = document.getElementById(id);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(canvas.width / 2, 184);
+                GfxEngine.characters.drawHeeler(ctx, type, menuTime + phase, {
+                    mode: 'normal',
+                    facing: 1,
+                    isMoving: true,
+                    lookX: 1,
+                    lookY: Math.sin(menuTime * 1.5 + phase) * 0.25,
+                    baseScale: 2.0
+                });
+                ctx.restore();
+            });
+
+            const chasers = [
+                { id: 'preview-bandit', type: 'Bandit', facing: 1, phase: 0.4 },
+                { id: 'preview-chilli', type: 'Chilli', facing: -1, phase: 1.7 }
+            ];
+            chasers.forEach(({ id, type, facing, phase }) => {
+                const canvas = document.getElementById(id);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.save();
+                ctx.translate(canvas.width / 2, 76);
+                GfxEngine.characters.drawHeeler(ctx, type, menuTime + phase, {
+                    mode: 'normal',
+                    facing,
+                    isMoving: true,
+                    lookX: facing,
+                    lookY: 0,
+                    baseScale: 0.80
+                });
+                ctx.restore();
+            });
+
+            menuRafId = requestAnimationFrame(renderMenuFrame);
+        }
+
+        function startMenuLoop() {
+            if (menuRafId === null && !Game.active) {
+                menuRafId = requestAnimationFrame(renderMenuFrame);
+            }
+        }
+
+        function stopMenuLoop() {
+            if (menuRafId !== null) {
+                cancelAnimationFrame(menuRafId);
+                menuRafId = null;
+            }
+        }
+
+        // --- INPUT (Arrows + WASD) ---
+        window.addEventListener('keydown', e => {
+            const key = e.key.toLowerCase();
+            if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+                e.preventDefault();
+            }
+            let dir = null;
+            if (key === 'arrowup' || key === 'w') dir = { x: 0, y: -1 };
+            else if (key === 'arrowdown' || key === 's') dir = { x: 0, y: 1 };
+            else if (key === 'arrowleft' || key === 'a') dir = { x: -1, y: 0 };
+            else if (key === 'arrowright' || key === 'd') dir = { x: 1, y: 0 };
+
+            if (dir) {
+                Game.requestDirection(dir);
+            }
+        });
+
+        Game.loadBestScore();
+        startMenuLoop();
+    </script>
+</body>
+
+</html>
