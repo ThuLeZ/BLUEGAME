@@ -463,14 +463,24 @@
         ctx.restore();
     }
 
-    // --- PUPAZZO UNICORSE DIPINTO A MANO ---
-    function drawUnicorse(ctx, x, y, scale, t, cheeky = true) {
+    // --- PUPAZZO UNICORSE (illustrazione fedele al cartone con fallback vettoriale) ---
+    function drawUnicorse(ctx, x, y, scale, t, cheeky = true, flip = false) {
+        const img = Assets.get('mg_unicorse_puppet');
         ctx.save();
         ctx.translate(x, y);
-        ctx.scale(scale, scale);
-        const bob = Math.sin(t * 9) * 3;
+        const bob = Math.sin(t * 9) * 3.5;
+        const tilt = Math.sin(t * 5.2) * 0.055;
         ctx.translate(0, bob);
-
+        ctx.rotate(tilt);
+        ctx.scale((flip ? -1 : 1) * scale, scale);
+        if (img) {
+            const dh = 188;
+            const dw = dh * (img.naturalWidth / img.naturalHeight);
+            ctx.drawImage(img, -dw / 2, -dh + 36, dw, dh);
+            ctx.restore();
+            return;
+        }
+        // Fallback vettoriale se immagine non caricata
         // Collo/guanto del pupazzo
         ctx.fillStyle = '#F6F4FA';
         ctx.strokeStyle = '#6D5C88';
@@ -991,7 +1001,7 @@
                 ctx.rect(130, 80, 766, 315);
                 ctx.clip();
                 if (this.slotKind === 'unicorse') {
-                    drawUnicorse(ctx, ax, popY + 46, 0.92, t, true);
+                    drawUnicorse(ctx, ax, popY + 24, 0.96, t, true, this.activeSlot >= 3);
                 } else {
                     drawCharacter(ctx, 'bingo', ax, popY + 95, 138, {
                         shadow: false,
@@ -1002,7 +1012,7 @@
 
                 if (this.hideTimer <= 0 && this.popAnim > 0.55) {
                     drawSpeechBubble(
-                        ctx, clamp(ax, 220, 806), popY - 122, this.phrase,
+                        ctx, clamp(ax, 220, 806), popY - 150, this.phrase,
                         '#FFFDF5',
                         this.slotKind === 'unicorse' ? '#8E5CB0' : '#D68238',
                         this.slotKind === 'unicorse' ? '#5E347E' : '#8C4914'
