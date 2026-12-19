@@ -43,17 +43,17 @@
         chilli: { headX: 0.045, headTopY: -0.79, eyeY: -0.57, eyeX: 0.08 }
     };
 
-    // Archivio privato delle immagini pre-caricate da window.BLUEY_ASSETS
+    // Archivio privato delle immagini pre-caricate da window.BLUEY_ASSETS e window.BLUEY_MG_ASSETS
     const Assets = {
         map: {},
         readyInit: false,
         init() {
             if (this.readyInit) return;
             this.readyInit = true;
-            const src = global.BLUEY_ASSETS || {};
-            Object.keys(src).forEach(k => {
+            const merge = Object.assign({}, global.BLUEY_ASSETS || {}, global.BLUEY_MG_ASSETS || {});
+            Object.keys(merge).forEach(k => {
                 const img = new Image();
-                img.src = src[k];
+                img.src = merge[k];
                 this.map[k] = img;
             });
         },
@@ -64,6 +64,23 @@
         }
     };
     Assets.init();
+
+    function drawBgCover(ctx, key, fallbackTop, fallbackBottom) {
+        const img = Assets.get(key);
+        if (img) {
+            const s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+            const dw = img.naturalWidth * s;
+            const dh = img.naturalHeight * s;
+            ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+            return true;
+        }
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, fallbackTop || '#8ED0F5');
+        g.addColorStop(1, fallbackBottom || '#F9EED2');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        return false;
+    }
 
     // Sintetizzatore audio leggero (rispetta AudioSys.isOn)
     const Sfx = {
@@ -569,10 +586,11 @@
             ctx.fillStyle = '#62B867'; ctx.beginPath(); ctx.ellipse(7, -r * 0.72, 8, 4.5, -0.5, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(-6, -5, 5, 0, Math.PI * 2); ctx.fill();
         } else if (type === 'banana') {
-            ctx.fillStyle = '#FFD84D'; ctx.strokeStyle = '#B88412'; ctx.lineWidth = 3;
+            ctx.fillStyle = '#FFE055'; ctx.strokeStyle = '#B88412'; ctx.lineWidth = 3;
             ctx.beginPath();
-            ctx.arc(0, 6, r * 0.85, Math.PI * 1.12, Math.PI * 1.92);
-            ctx.arc(0, -1, r * 0.65, Math.PI * 1.92, Math.PI * 1.12, true);
+            ctx.moveTo(-r * 0.72, -r * 0.12);
+            ctx.quadraticCurveTo(0, r * 0.88, r * 0.76, -r * 0.18);
+            ctx.quadraticCurveTo(r * 0.12, r * 0.36, -r * 0.72, -r * 0.12);
             ctx.closePath(); ctx.fill(); ctx.stroke();
         } else if (type === 'bottle') {
             ctx.fillStyle = '#8AD8FF'; ctx.strokeStyle = '#2F79A6'; ctx.lineWidth = 3;
@@ -705,93 +723,48 @@
             },
             render(ctx) {
                 const t = this.time;
-                // Cielo di Brisbane caldo e solare
-                const sky = ctx.createLinearGradient(0, 0, 0, 420);
-                sky.addColorStop(0, '#6BC0EE');
-                sky.addColorStop(1, '#DFF5FF');
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, W, 420);
+                // Sfondo acquerello: via di Brisbane con jacaranda e strisce pedonali
+                drawBgCover(ctx, 'mg_dance_bg', '#6BC0EE', '#91A3B0');
 
-                drawSoftCloud(ctx, ((t * 14) % 1200) - 100, 118, 1.05);
-                drawSoftCloud(ctx, (((t * 10) + 540) % 1200) - 100, 88, 0.85);
-
-                // Case stile Queenslander morbide sullo sfondo
-                ctx.fillStyle = '#FFF0CA';
-                rr(ctx, 40, 210, 210, 150, 14); ctx.fill();
-                ctx.fillStyle = '#D96D54';
-                ctx.beginPath(); ctx.moveTo(24, 215); ctx.lineTo(145, 145); ctx.lineTo(266, 215); ctx.closePath(); ctx.fill();
-                ctx.fillStyle = '#99D2EE';
-                rr(ctx, 78, 250, 48, 52, 6); ctx.fill();
-                rr(ctx, 160, 250, 48, 52, 6); ctx.fill();
-
-                ctx.fillStyle = '#FFE4C7';
-                rr(ctx, 745, 225, 230, 135, 14); ctx.fill();
-                ctx.fillStyle = '#5BA6A0';
-                ctx.beginPath(); ctx.moveTo(730, 230); ctx.lineTo(860, 158); ctx.lineTo(990, 230); ctx.closePath(); ctx.fill();
-
-                // Steccato crema lungo il marciapiede
-                ctx.fillStyle = '#FFF9EC';
-                ctx.strokeStyle = '#CFC3AA';
-                ctx.lineWidth = 2;
-                for (let fx = 0; fx < W; fx += 34) {
-                    rr(ctx, fx + 4, 290, 24, 78, 6);
-                    ctx.fill(); ctx.stroke();
+                // Petali viola di jacaranda trasportati dolcemente dal vento
+                ctx.save();
+                for (let i = 0; i < 12; i++) {
+                    const px = ((i * 113 + t * (22 + (i % 4) * 5)) % (W + 40)) - 20;
+                    const py = 120 + ((i * 71 + Math.sin(t * 1.4 + i) * 32 + t * 14) % 450);
+                    ctx.save();
+                    ctx.translate(px, py);
+                    ctx.rotate(t * 1.2 + i);
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(176, 138, 224, 0.72)' : 'rgba(206, 178, 240, 0.65)';
+                    ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
                 }
-                ctx.fillRect(0, 315, W, 10);
-                ctx.fillRect(0, 344, W, 10);
+                ctx.restore();
 
-                // Prato laterale + striscia pedonale Brisbane
-                ctx.fillStyle = '#8AD066';
-                ctx.fillRect(0, 360, W, 62);
-                ctx.fillStyle = '#ECE2C8';
-                ctx.fillRect(0, 412, W, 24);
-                ctx.fillStyle = '#737D91';
-                ctx.fillRect(0, 436, W, H - 436);
-                ctx.fillStyle = '#FBF7EA';
-                for (let i = 0; i < 7; i++) {
-                    const sx = 95 + i * 124;
-                    ctx.beginPath();
-                    ctx.moveTo(sx, 452); ctx.lineTo(sx + 74, 452);
-                    ctx.lineTo(sx + 88, 588); ctx.lineTo(sx - 10, 588);
-                    ctx.closePath();
-                    ctx.fill();
-                }
-                // Fiori sul marciapiede
-                for (let i = 0; i < 10; i++) {
-                    const fx = 42 + i * 102;
-                    ctx.fillStyle = i % 2 === 0 ? '#FFD84D' : '#FF9ECF';
-                    ctx.beginPath(); ctx.arc(fx, 392 + (i % 2) * 8, 6, 0, Math.PI * 2); ctx.fill();
-                    ctx.fillStyle = '#FFFBF0'; ctx.beginPath(); ctx.arc(fx, 392 + (i % 2) * 8, 2.4, 0, Math.PI * 2); ctx.fill();
-                }
-
-                // Bandierine festive in alto
-                drawBunting(ctx, -10, 62, W + 10, 62, 16, t);
-
-                // Bagliore disco durante il semaforo verde
+                // Bagliore disco morbido durante il semaforo verde
                 if (this.disco > 0.05) {
-                    const cols = ['rgba(255,216,77,', 'rgba(255,111,174,', 'rgba(115,194,249,', 'rgba(122,216,150,'];
+                    const cols = ['rgba(255,222,102,', 'rgba(255,142,188,', 'rgba(128,202,250,', 'rgba(136,222,158,'];
                     ctx.save();
                     for (let i = 0; i < 4; i++) {
-                        const ang = Math.sin(t * 2.2 + i * 1.5) * 0.45;
-                        ctx.fillStyle = cols[i] + (0.14 * this.disco).toFixed(3) + ')';
+                        const ang = Math.sin(t * 2.2 + i * 1.5) * 0.42;
+                        ctx.fillStyle = cols[i] + (0.11 * this.disco).toFixed(3) + ')';
                         ctx.beginPath();
                         ctx.moveTo(513, 0);
-                        ctx.lineTo(513 + Math.sin(ang - 0.16) * 820, 700);
-                        ctx.lineTo(513 + Math.sin(ang + 0.16) * 820, 700);
+                        ctx.lineTo(513 + Math.sin(ang - 0.14) * 820, 700);
+                        ctx.lineTo(513 + Math.sin(ang + 0.14) * 820, 700);
                         ctx.closePath();
                         ctx.fill();
                     }
                     ctx.restore();
                 }
 
-                // Barra Energia Ballo
+                // Barra Energia Ballo stile acquerello
                 ctx.save();
-                rr(ctx, 343, 82, 340, 26, 13);
+                rr(ctx, 343, 76, 340, 26, 13);
                 ctx.fillStyle = 'rgba(255,251,240,0.92)';
                 ctx.strokeStyle = '#6BA6DE';
                 ctx.lineWidth = 3.5;
                 ctx.fill(); ctx.stroke();
-                rr(ctx, 348, 87, Math.max(20, 3.3 * this.energy), 16, 8);
+                rr(ctx, 348, 81, Math.max(20, 3.3 * this.energy), 16, 8);
                 const eg = ctx.createLinearGradient(348, 0, 680, 0);
                 eg.addColorStop(0, '#62B867');
                 eg.addColorStop(0.55, '#FFD84D');
@@ -800,20 +773,31 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Piedistallo con pulsante iconico MODALITÀ BALLO (sinistra)
+                // Piedistallo con pulsante iconico MODALITÀ BALLO (dipinto a guazzo)
                 ctx.save();
-                ctx.fillStyle = '#E8EEF5'; ctx.strokeStyle = '#6BA6DE'; ctx.lineWidth = 4;
-                rr(ctx, 64, 386, 108, 126, 16); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#2B4E84';
-                ctx.fillRect(64, 422, 108, 12);
-                const py = 374 + this.btnPress * 10;
-                ctx.fillStyle = '#EE4C66'; ctx.strokeStyle = '#9E2438'; ctx.lineWidth = 4;
+                drawShadow(ctx, 118, 566, 56, 12, 0.22);
+                const pedG = ctx.createLinearGradient(72, 430, 164, 560);
+                pedG.addColorStop(0, '#F5F0E3');
+                pedG.addColorStop(1, '#DCD5C6');
+                ctx.fillStyle = pedG; ctx.strokeStyle = '#736B5E'; ctx.lineWidth = 4;
+                rr(ctx, 72, 436, 92, 126, 16); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#5B80A8';
+                rr(ctx, 72, 466, 92, 14, 4); ctx.fill();
+                ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                rr(ctx, 82, 488, 12, 58, 6); ctx.fill();
+                const py = 424 + this.btnPress * 10;
+                const btnG = ctx.createLinearGradient(74, py - 18, 162, py + 18);
+                btnG.addColorStop(0, '#FF7B8E');
+                btnG.addColorStop(1, '#D9435A');
+                ctx.fillStyle = btnG; ctx.strokeStyle = '#822839'; ctx.lineWidth = 3.5;
                 ctx.beginPath(); ctx.ellipse(118, py, 44, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = 'rgba(255,255,255,0.38)';
+                ctx.beginPath(); ctx.ellipse(106, py - 6, 18, 6, -0.15, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = '#FFFDF5'; ctx.font = '700 13px "Fredoka", sans-serif';
-                ctx.textAlign = 'center'; ctx.fillText('BALLO!', 118, py + 4);
+                ctx.textAlign = 'center'; ctx.fillText('BALLO!', 118, py + 5);
                 ctx.restore();
 
-                // Personaggi danzanti / statue!
+                // Personaggi danzanti / statue sulle strisce pedonali!
                 const isGreen = this.light === 'green';
                 const wobble = this.giggleCd > 0 ? Math.sin(t * 48) * 0.14 : 0;
                 const hopB = isGreen ? Math.abs(Math.sin(t * 7.8)) * (26 + this.dancePulse * 24) : 0;
@@ -821,20 +805,20 @@
                 const rotB = isGreen ? Math.sin(t * 6.5) * 0.14 : (this.light === 'red' ? -0.14 + wobble : 0);
                 const rotK = isGreen ? Math.sin(t * 7.2 + 1) * 0.16 : (this.light === 'red' ? 0.16 + wobble : 0);
 
-                drawCharacter(ctx, 'bluey', 260, 540, 178, {
+                drawCharacter(ctx, 'bluey', 260, 588, 178, {
                     hop: hopK, rot: rotK,
                     sx: isGreen ? 1 + Math.sin(t * 14) * 0.05 : 1,
                     sy: isGreen ? 1 - Math.sin(t * 14) * 0.05 : 1
                 });
-                drawCharacter(ctx, 'bingo', 374, 558, 152, {
+                drawCharacter(ctx, 'bingo', 376, 598, 152, {
                     hop: hopK * 0.9, rot: -rotK,
                     flip: false
                 });
-                drawCharacter(ctx, 'chilli', 694, 542, 212, {
+                drawCharacter(ctx, 'chilli', 694, 592, 212, {
                     hop: hopB * 0.78, rot: -rotB * 0.85,
                     flip: true
                 });
-                drawCharacter(ctx, 'bandit', 513, 552, 232, {
+                drawCharacter(ctx, 'bandit', 513, 596, 232, {
                     hop: hopB, rot: rotB,
                     sx: isGreen ? 1 + this.dancePulse * 0.08 : 1,
                     sy: isGreen ? 1 - this.dancePulse * 0.06 : 1
@@ -842,25 +826,31 @@
 
                 if (this.talkTimer > 0) {
                     drawSpeechBubble(
-                        ctx, 513, 294 - hopB, this.banditTalk,
+                        ctx, 513, 336 - hopB, this.banditTalk,
                         '#FFFDF5',
-                        this.light === 'red' ? '#E05252' : (this.light === 'yellow' ? '#E5A124' : '#4E9E54'),
-                        this.light === 'red' ? '#B92C2C' : (this.light === 'yellow' ? '#A4640A' : '#2C6F31')
+                        this.light === 'red' ? '#C84C4C' : (this.light === 'yellow' ? '#C98E24' : '#4E8F54'),
+                        this.light === 'red' ? '#A32D2D' : (this.light === 'yellow' ? '#8C580C' : '#2E6833')
                     );
                 }
 
-                // Semaforo gigante (destra)
+                // Semaforo gigante pittorico (destra)
                 ctx.save();
-                ctx.fillStyle = '#4B5E78';
-                ctx.fillRect(884, 326, 22, 220);
-                rr(ctx, 845, 134, 100, 210, 26);
-                ctx.fillStyle = '#2F3D52'; ctx.strokeStyle = '#FFFBF0'; ctx.lineWidth = 5;
+                drawShadow(ctx, 895, 578, 34, 9, 0.22);
+                const poleG = ctx.createLinearGradient(884, 0, 906, 0);
+                poleG.addColorStop(0, '#728096'); poleG.addColorStop(1, '#4C586C');
+                ctx.fillStyle = poleG; ctx.strokeStyle = '#364152'; ctx.lineWidth = 3;
+                rr(ctx, 884, 344, 22, 234, 6); ctx.fill(); ctx.stroke();
+
+                const boxG = ctx.createLinearGradient(845, 140, 945, 355);
+                boxG.addColorStop(0, '#46546A'); boxG.addColorStop(1, '#2E3A4D');
+                rr(ctx, 845, 142, 100, 210, 26);
+                ctx.fillStyle = boxG; ctx.strokeStyle = '#FFF9EC'; ctx.lineWidth = 5;
                 ctx.fill(); ctx.stroke();
 
                 const lights = [
-                    { k: 'red', y: 180, on: '#FF5A5F', off: '#5A3236' },
-                    { k: 'yellow', y: 239, on: '#FFD84D', off: '#5C502E' },
-                    { k: 'green', y: 298, on: '#55D66F', off: '#2C5237' }
+                    { k: 'red', y: 188, on: '#FF6B6B', off: '#5C3A3F' },
+                    { k: 'yellow', y: 247, on: '#FFE066', off: '#605338' },
+                    { k: 'green', y: 306, on: '#64D97D', off: '#355440' }
                 ];
                 lights.forEach(l => {
                     const active = this.light === l.k;
@@ -871,18 +861,19 @@
                     ctx.fillStyle = active ? l.on : l.off;
                     ctx.beginPath(); ctx.arc(895, l.y, 24, 0, Math.PI * 2); ctx.fill();
                     ctx.shadowBlur = 0;
-                    ctx.fillStyle = active ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.08)';
+                    ctx.strokeStyle = 'rgba(20, 28, 40, 0.35)'; ctx.lineWidth = 2.5; ctx.stroke();
+                    ctx.fillStyle = active ? 'rgba(255,255,255,0.48)' : 'rgba(255,255,255,0.10)';
                     ctx.beginPath(); ctx.arc(888, l.y - 7, 8, 0, Math.PI * 2); ctx.fill();
                 });
 
-                const badgeCol = this.light === 'red' ? '#E05252' : (this.light === 'yellow' ? '#E5A124' : '#4EA854');
+                const badgeCol = this.light === 'red' ? '#DC5858' : (this.light === 'yellow' ? '#DFA132' : '#56A95C');
                 const badgeTxt = this.light === 'red' ? '🔴 STATUA!' : (this.light === 'yellow' ? '🟡 ATTENTO' : '🟢 BALLA!');
-                rr(ctx, 815, 366, 160, 44, 22);
-                ctx.fillStyle = badgeCol; ctx.strokeStyle = '#FFFBF0'; ctx.lineWidth = 4;
+                rr(ctx, 815, 374, 160, 44, 22);
+                ctx.fillStyle = badgeCol; ctx.strokeStyle = '#FFF9EC'; ctx.lineWidth = 4;
                 ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#FFFDF5'; ctx.font = '700 22px "Fredoka", sans-serif';
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(badgeTxt, 895, 389);
+                ctx.fillText(badgeTxt, 895, 397);
                 ctx.restore();
 
                 this.fx.draw(ctx);
@@ -965,75 +956,31 @@
             },
             render(ctx) {
                 const t = this.time;
-                // Parete calda del salotto di casa Heeler
-                const wall = ctx.createLinearGradient(0, 0, 0, 440);
-                wall.addColorStop(0, '#FFF1D6');
-                wall.addColorStop(1, '#F5DEC0');
-                ctx.fillStyle = wall;
-                ctx.fillRect(0, 0, W, 440);
-                // Fascia legno bassa
-                ctx.fillStyle = '#E8C59B';
-                ctx.fillRect(0, 398, W, 42);
-                ctx.fillStyle = '#D5AB7A';
-                ctx.fillRect(0, 395, W, 8);
+                // Sfondo acquerello del salotto di casa Heeler
+                drawBgCover(ctx, 'mg_unicorse_bg', '#FFF1D6', '#D9A773');
 
-                // Finestra soleggiata (sinistra)
-                ctx.save();
-                rr(ctx, 56, 102, 162, 186, 12);
-                ctx.fillStyle = '#89D1F5'; ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 9;
-                ctx.fill(); ctx.stroke();
-                drawSoftCloud(ctx, 90, 166, 0.52);
-                ctx.strokeStyle = '#FFFDF5'; ctx.lineWidth = 6;
-                ctx.beginPath(); ctx.moveTo(137, 102); ctx.lineTo(137, 288); ctx.moveTo(56, 195); ctx.lineTo(218, 195); ctx.stroke();
-                // Tende morbide
-                ctx.fillStyle = '#F7B7C2';
-                rr(ctx, 42, 96, 36, 198, 14); ctx.fill();
-                rr(ctx, 196, 96, 36, 198, 14); ctx.fill();
-                ctx.restore();
-
-                // Quadro e orologio a parete
-                ctx.save();
-                rr(ctx, 430, 86, 168, 108, 10);
-                ctx.fillStyle = '#FFFDF5'; ctx.strokeStyle = '#C99666'; ctx.lineWidth = 7;
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#9AD4F5'; ctx.fillRect(442, 98, 144, 84);
-                ctx.fillStyle = '#86C96D'; ctx.beginPath(); ctx.ellipse(514, 186, 100, 42, 0, Math.PI, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#FFD84D'; ctx.beginPath(); ctx.arc(544, 124, 14, 0, Math.PI * 2); ctx.fill();
-                ctx.restore();
-
-                // Pianta verde decorativa (destra)
-                ctx.save();
-                ctx.fillStyle = '#C96F4B';
-                rr(ctx, 845, 294, 68, 86, 12); ctx.fill();
-                ctx.fillStyle = '#55B367';
-                [[-18, -42, -0.5], [14, -50, 0.4], [-4, -70, 0], [34, -30, 0.75]].forEach(([dx, dy, r]) => {
-                    ctx.save(); ctx.translate(879 + dx, 294 + dy); ctx.rotate(r + Math.sin(t * 1.5 + dx) * 0.03);
-                    ctx.beginPath(); ctx.ellipse(0, 0, 26, 14, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.restore();
-                });
-                ctx.restore();
-
-                // Pavimento in legno + tappeto Kiwi
-                ctx.fillStyle = '#D9A773';
-                ctx.fillRect(0, 440, W, H - 440);
-                ctx.strokeStyle = 'rgba(130, 82, 42, 0.2)';
-                ctx.lineWidth = 2;
-                for (let py = 472; py < H; py += 36) {
-                    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
-                }
+                // Tappeto Kiwi appoggiato sul pavimento in legno
                 const rug = Assets.get('kiwi_rug');
                 if (rug) {
                     ctx.save();
-                    ctx.globalAlpha = 0.92;
-                    ctx.drawImage(rug, 300, 498, 426, 128);
+                    ctx.globalAlpha = 0.94;
+                    ctx.drawImage(rug, 300, 504, 426, 122);
                     ctx.restore();
                 }
 
-                // Schienale divano (dietro a Unicorse così spunta realisticamente!)
+                // Ombra morbida del divano sul pavimento
+                drawShadow(ctx, 513, 550, 390, 20, 0.2);
+
+                // Schienale morbido del divano stile acquerello
                 ctx.save();
+                const backG = ctx.createLinearGradient(0, 332, 0, 490);
+                backG.addColorStop(0, '#F4CB73');
+                backG.addColorStop(1, '#D89E3D');
                 rr(ctx, 136, 336, 754, 150, 30);
-                ctx.fillStyle = '#E5B24C'; ctx.strokeStyle = '#9C6B1D'; ctx.lineWidth = 5;
+                ctx.fillStyle = backG; ctx.strokeStyle = '#845929'; ctx.lineWidth = 4.5;
                 ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = 'rgba(255, 248, 222, 0.55)'; ctx.lineWidth = 3;
+                rr(ctx, 144, 344, 738, 134, 24); ctx.stroke();
                 ctx.restore();
 
                 // Unicorse o Bingo assonnata che spunta dal cuscino attivo
@@ -1057,47 +1004,60 @@
                     drawSpeechBubble(
                         ctx, clamp(ax, 220, 806), popY - 122, this.phrase,
                         '#FFFDF5',
-                        this.slotKind === 'unicorse' ? '#9C5FC4' : '#E89242',
-                        this.slotKind === 'unicorse' ? '#6D3594' : '#A65311'
+                        this.slotKind === 'unicorse' ? '#8E5CB0' : '#D68238',
+                        this.slotKind === 'unicorse' ? '#5E347E' : '#8C4914'
                     );
                 }
 
-                // 5 cuscini del divano davanti
+                // 5 cuscini del divano con sfumatura gouache e impunture morbide
                 cushionXs.forEach((cx, i) => {
                     const isActive = i === this.activeSlot && this.hideTimer <= 0;
                     ctx.save();
-                    rr(ctx, cx - 64, 378, 128, 118, 22);
-                    ctx.fillStyle = isActive ? '#FFD670' : '#F4C55E';
-                    ctx.strokeStyle = isActive ? '#B978E0' : '#A87420';
-                    ctx.lineWidth = isActive ? 6 : 4;
+                    const cg = ctx.createLinearGradient(cx, 378, cx, 496);
+                    if (isActive) {
+                        cg.addColorStop(0, '#FFE496'); cg.addColorStop(1, '#F5C454');
+                    } else {
+                        cg.addColorStop(0, '#F8D47C'); cg.addColorStop(1, '#E5B047');
+                    }
+                    rr(ctx, cx - 64, 378, 128, 118, 24);
+                    ctx.fillStyle = cg;
+                    ctx.strokeStyle = isActive ? '#9B60C8' : '#8D602B';
+                    ctx.lineWidth = isActive ? 5.5 : 3.5;
                     ctx.fill(); ctx.stroke();
+                    // Cucitura decorativa morbida
+                    ctx.strokeStyle = 'rgba(255, 249, 228, 0.5)';
+                    ctx.lineWidth = 2.5;
+                    rr(ctx, cx - 56, 386, 112, 102, 18); ctx.stroke();
                     // Bottone numerato 1..5
                     ctx.fillStyle = '#FFFDF5';
                     ctx.beginPath(); ctx.arc(cx, 448, 22, 0, Math.PI * 2); ctx.fill();
-                    ctx.strokeStyle = isActive ? '#8B45B8' : '#A87420'; ctx.lineWidth = 3; ctx.stroke();
-                    ctx.fillStyle = isActive ? '#6D3594' : '#8A5A12';
+                    ctx.strokeStyle = isActive ? '#8B45B8' : '#8D602B'; ctx.lineWidth = 3; ctx.stroke();
+                    ctx.fillStyle = isActive ? '#6D3594' : '#7A4E18';
                     ctx.font = '700 24px "Fredoka", sans-serif';
                     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillText(String(i + 1), cx, 449);
                     ctx.restore();
                 });
 
-                // Seduta e braccioli del divano
-                ctx.fillStyle = '#D99E32'; ctx.strokeStyle = '#9C6B1D'; ctx.lineWidth = 5;
-                rr(ctx, 112, 372, 58, 165, 22); ctx.fill(); ctx.stroke();
-                rr(ctx, 856, 372, 58, 165, 22); ctx.fill(); ctx.stroke();
+                // Seduta e braccioli del divano con sfumatura calda
+                const armG = ctx.createLinearGradient(0, 372, 0, 536);
+                armG.addColorStop(0, '#E8B654'); armG.addColorStop(1, '#C98E2E');
+                ctx.fillStyle = armG; ctx.strokeStyle = '#7B5428'; ctx.lineWidth = 4.5;
+                rr(ctx, 112, 372, 58, 165, 24); ctx.fill(); ctx.stroke();
+                rr(ctx, 856, 372, 58, 165, 24); ctx.fill(); ctx.stroke();
                 rr(ctx, 146, 480, 734, 56, 18); ctx.fill(); ctx.stroke();
-                // Piedini
-                ctx.fillStyle = '#7C5129';
-                ctx.fillRect(156, 534, 22, 22);
-                ctx.fillRect(848, 534, 22, 22);
+                // Piedini in legno
+                ctx.fillStyle = '#7B5428';
+                rr(ctx, 156, 532, 22, 22, 6); ctx.fill();
+                rr(ctx, 848, 532, 22, 22, 6); ctx.fill();
 
                 // Chilli col libro a sinistra e Bluey che ride a destra
                 drawCharacter(ctx, 'chilli', 96, 578, 198, { hop: Math.sin(t * 2.2) * 3 });
                 // Libro illustrato di Chilli
                 ctx.save();
                 ctx.translate(148, 495); ctx.rotate(-0.18);
-                ctx.fillStyle = '#6BA6DE'; rr(ctx, -26, -18, 52, 36, 5); ctx.fill();
+                ctx.fillStyle = '#6BA6DE'; ctx.strokeStyle = '#386291'; ctx.lineWidth = 2.5;
+                rr(ctx, -26, -18, 52, 36, 6); ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#FFFDF5'; ctx.fillRect(-21, -13, 19, 26); ctx.fillRect(2, -13, 19, 26);
                 ctx.restore();
 
@@ -1186,56 +1146,50 @@
             },
             render(ctx) {
                 const t = this.time;
-                // Salotto soleggiato
-                const wall = ctx.createLinearGradient(0, 0, 0, 440);
-                wall.addColorStop(0, '#EBF7FF');
-                wall.addColorStop(1, '#FFF3DD');
-                ctx.fillStyle = wall;
-                ctx.fillRect(0, 0, W, 440);
-                ctx.fillStyle = '#D9A773';
-                ctx.fillRect(0, 440, W, H - 440);
+                // Sfondo acquerello della stanza dei giochi soleggiata
+                drawBgCover(ctx, 'mg_floss_bg', '#EBF7FF', '#D9A773');
 
-                drawBunting(ctx, -10, 62, W + 10, 62, 14, t);
-
-                // Tappeto Kiwi al centro
+                // Tappeto Kiwi sul pavimento illuminato dal sole
                 const rug = Assets.get('kiwi_rug');
-                if (rug) ctx.drawImage(rug, 240, 456, 546, 152);
+                if (rug) ctx.drawImage(rug, 240, 466, 546, 140);
 
-                // Tablet della videochiamata con Nonna! (in alto a sinistra)
+                // Tablet della videochiamata con Nonna! (sotto alla pianta appesa)
                 ctx.save();
-                rr(ctx, 48, 128, 182, 144, 18);
-                ctx.fillStyle = '#334866'; ctx.strokeStyle = '#FFFBF0'; ctx.lineWidth = 5;
+                ctx.translate(0, 68);
+                rr(ctx, 50, 148, 184, 144, 20);
+                ctx.fillStyle = '#4B5B73'; ctx.strokeStyle = '#FFFBF0'; ctx.lineWidth = 5;
                 ctx.fill(); ctx.stroke();
-                rr(ctx, 60, 140, 158, 110, 10);
-                ctx.fillStyle = '#FFF1D4'; ctx.fill();
-                // Nonna sorridente stilizzata
-                ctx.fillStyle = '#D9D3E6';
-                ctx.beginPath(); ctx.arc(139, 188, 34, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#C9986B';
-                ctx.beginPath(); ctx.arc(139, 194, 24, 0, Math.PI * 2); ctx.fill();
-                ctx.strokeStyle = '#2B4E84'; ctx.lineWidth = 3;
-                ctx.beginPath(); ctx.arc(128, 190, 8, 0, Math.PI * 2); ctx.stroke();
-                ctx.beginPath(); ctx.arc(150, 190, 8, 0, Math.PI * 2); ctx.stroke();
-                ctx.fillStyle = '#2B4E84'; ctx.beginPath(); ctx.arc(139, 206, 8, 0.2, Math.PI - 0.2); ctx.stroke();
-                rr(ctx, 74, 218, 130, 26, 13);
+                rr(ctx, 62, 160, 160, 114, 12);
+                const scrG = ctx.createLinearGradient(0, 160, 0, 274);
+                scrG.addColorStop(0, '#FFF6E0'); scrG.addColorStop(1, '#FCE7BE');
+                ctx.fillStyle = scrG; ctx.fill();
+                // Nonna sorridente morbida
+                ctx.fillStyle = '#E0DCEB'; ctx.strokeStyle = '#8F85A3'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(142, 206, 33, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#D1A074'; ctx.strokeStyle = '#8A5F3B'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(142, 212, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = '#385782'; ctx.lineWidth = 2.6;
+                ctx.beginPath(); ctx.arc(132, 208, 7.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(152, 208, 7.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.beginPath(); ctx.arc(142, 223, 7.5, 0.2, Math.PI - 0.2); ctx.stroke();
+                rr(ctx, 76, 238, 132, 26, 13);
                 ctx.fillStyle = '#62B867'; ctx.fill();
                 ctx.fillStyle = '#FFFDF5'; ctx.font = '700 13px "Fredoka", sans-serif';
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('NONNA: FORZA!', 139, 231);
+                ctx.fillText('NONNA: FORZA!', 142, 251);
                 ctx.restore();
 
                 // Barra ritmo in alto al centro
                 ctx.save();
                 rr(ctx, 266, 82, 500, 56, 28);
                 ctx.fillStyle = 'rgba(255,251,240,0.95)';
-                ctx.strokeStyle = '#EE7892';
+                ctx.strokeStyle = '#E5809A';
                 ctx.lineWidth = 5;
                 ctx.fill(); ctx.stroke();
 
-                // Anello bersaglio a x = 266 + 0.25*500 = 391
                 const targetX = 266 + 0.25 * 500;
-                ctx.fillStyle = 'rgba(255, 216, 77, 0.38)';
-                ctx.strokeStyle = '#F5A13B';
+                ctx.fillStyle = 'rgba(255, 216, 77, 0.42)';
+                ctx.strokeStyle = '#EB9F38';
                 ctx.lineWidth = 4;
                 ctx.beginPath(); ctx.arc(targetX, 110, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
@@ -1254,7 +1208,7 @@
 
                 // Bandit dietro che prova goffamente il Floss!
                 const bShift = -this.swingAnim * 26;
-                drawCharacter(ctx, 'bandit', 513 + bShift, 444, 178, {
+                drawCharacter(ctx, 'bandit', 513 + bShift, 488, 178, {
                     hop: Math.abs(Math.sin(t * 7)) * 10,
                     rot: -this.swingAnim * 0.14
                 });
@@ -1391,57 +1345,22 @@
             },
             render(ctx, totalLeft) {
                 const t = this.time;
-                // Cielo serale caldo di Brisbane
-                const sky = ctx.createLinearGradient(0, 0, 0, 420);
-                sky.addColorStop(0, '#2C3F72');
-                sky.addColorStop(0.6, '#5A6DA6');
-                sky.addColorStop(1, '#F2AE8C');
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, W, 420);
+                // Sfondo acquerello serale di Brisbane con casa, portico, prato e vialetto
+                drawBgCover(ctx, 'mg_bins_bg', '#2C3F72', '#556078');
 
-                // Stelline scintillanti
-                for (let i = 0; i < 22; i++) {
-                    const sx = (i * 97 + 40) % W;
-                    const sy = 26 + ((i * 53) % 190);
-                    const a = 0.55 + Math.sin(t * 2.5 + i) * 0.35;
-                    ctx.fillStyle = `rgba(255, 248, 200, ${a.toFixed(2)})`;
-                    ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0 ? 3.2 : 2), 0, Math.PI * 2); ctx.fill();
-                }
-
-                // Luna a falce pulita (senza cerchio scuro sovrapposto)
+                // Lucciole / scintillii dorati nella sera
                 ctx.save();
-                ctx.translate(888, 122);
-                ctx.shadowColor = '#FFF3B0'; ctx.shadowBlur = 24;
-                ctx.fillStyle = '#FFF5C4';
-                ctx.beginPath();
-                ctx.arc(0, 0, 42, 0.35 * Math.PI, 1.72 * Math.PI);
-                ctx.quadraticCurveTo(-8, -4, 19, 37);
-                ctx.closePath();
-                ctx.fill();
+                for (let i = 0; i < 8; i++) {
+                    const fx = 280 + ((i * 93) % 680) + Math.sin(t * 1.4 + i) * 16;
+                    const fy = 330 + ((i * 47) % 140) + Math.cos(t * 1.9 + i * 2) * 10;
+                    const a = 0.35 + Math.sin(t * 3 + i) * 0.3;
+                    ctx.fillStyle = `rgba(255, 240, 150, ${a.toFixed(2)})`;
+                    ctx.beginPath(); ctx.arc(fx, fy, 3.2, 0, Math.PI * 2); ctx.fill();
+                }
                 ctx.restore();
 
-                // Luce calda del portico (sinistra) + casa
-                ctx.fillStyle = '#4A5C88';
-                rr(ctx, -10, 220, 190, 200, 10); ctx.fill();
-                const porchGlow = ctx.createRadialGradient(128, 276, 12, 128, 276, 110);
-                porchGlow.addColorStop(0, 'rgba(255, 226, 132, 0.55)');
-                porchGlow.addColorStop(0.55, 'rgba(255, 214, 112, 0.16)');
-                porchGlow.addColorStop(1, 'rgba(255, 214, 112, 0)');
-                ctx.fillStyle = porchGlow;
-                ctx.beginPath(); ctx.arc(128, 276, 110, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#FFE48C';
-                rr(ctx, 106, 250, 44, 52, 6); ctx.fill();
-
-                // Prato notturno e vialetto di casa Heeler
-                ctx.fillStyle = '#3C6E4F';
-                ctx.fillRect(0, 392, W, 62);
-                ctx.fillStyle = '#C9BFA9';
-                ctx.fillRect(0, 454, W, H - 454);
-                ctx.fillStyle = '#556078';
-                ctx.fillRect(0, 560, W, H - 560);
-
-                // Bandit che saluta dal vialetto
-                drawCharacter(ctx, 'bandit', 102, 514, 192, {
+                // Bandit che saluta dal prato vicino alle scale del portico
+                drawCharacter(ctx, 'bandit', 142, 566, 192, {
                     hop: Math.abs(Math.sin(t * 2.5)) * 4
                 });
 
@@ -1450,52 +1369,69 @@
                     const bm = binMeta[i];
                     const lift = this.lidOpen[i] * 22;
                     ctx.save();
-                    ctx.translate(bx - 58, 434);
+                    ctx.translate(bx - 58, 456);
                     ctx.rotate(-lift * 0.022);
-                    ctx.fillStyle = bm.lid; ctx.strokeStyle = bm.stroke; ctx.lineWidth = 4;
-                    rr(ctx, -4, -18, 124, 24, 10); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = bm.lid; ctx.strokeStyle = bm.stroke; ctx.lineWidth = 3.5;
+                    rr(ctx, -4, -18, 124, 24, 11); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+                    rr(ctx, 8, -14, 70, 7, 3.5); ctx.fill();
                     ctx.restore();
                 });
 
                 // Bluey e Bingo che corrono dietro al bidone attivo (sempre visibili)
-                drawCharacter(ctx, 'bluey', this.kidsX - 42, 448, 134, {
+                drawCharacter(ctx, 'bluey', this.kidsX - 42, 470, 134, {
                     hop: Math.abs(Math.sin(t * 6.5)) * 6
                 });
-                drawCharacter(ctx, 'bingo', this.kidsX + 42, 456, 116, {
+                drawCharacter(ctx, 'bingo', this.kidsX + 42, 478, 116, {
                     hop: Math.abs(Math.sin(t * 6.5 + 1)) * 6,
                     flip: true
                 });
 
-                // I 3 bidoni giganti (Verde, Giallo, Rosso)
+                // I 3 bidoni giganti pittorici (Verde, Giallo, Rosso)
                 binXs.forEach((bx, i) => {
                     const bm = binMeta[i];
                     const active = i === this.activeBin;
                     ctx.save();
+                    drawShadow(ctx, bx, 586, active ? 68 : 58, 14, 0.28);
                     if (active) {
-                        ctx.fillStyle = 'rgba(255, 240, 150, 0.25)';
-                        ctx.beginPath(); ctx.ellipse(bx, 566, 76, 18, 0, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = 'rgba(255, 240, 150, 0.26)';
+                        ctx.beginPath(); ctx.ellipse(bx, 586, 78, 19, 0, 0, Math.PI * 2); ctx.fill();
                     }
-                    // Ruote
-                    ctx.fillStyle = '#252B36';
-                    ctx.beginPath(); ctx.arc(bx - 40, 562, 14, 0, Math.PI * 2); ctx.fill();
-                    ctx.beginPath(); ctx.arc(bx + 40, 562, 14, 0, Math.PI * 2); ctx.fill();
+                    // Ruote morbide
+                    ctx.fillStyle = '#333C4B'; ctx.strokeStyle = '#1E242E'; ctx.lineWidth = 2.5;
+                    ctx.beginPath(); ctx.arc(bx - 40, 582, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.beginPath(); ctx.arc(bx + 40, 582, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#8F9BAC';
+                    ctx.beginPath(); ctx.arc(bx - 40, 582, 4.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.beginPath(); ctx.arc(bx + 40, 582, 4.5, 0, Math.PI * 2); ctx.fill();
 
-                    // Corpo del bidone
-                    ctx.fillStyle = bm.body; ctx.strokeStyle = active ? '#FFFDF5' : bm.stroke;
-                    ctx.lineWidth = active ? 6 : 4;
+                    // Corpo del bidone con sfumatura acquerello
+                    const bg = ctx.createLinearGradient(bx - 56, 456, bx + 56, 580);
+                    bg.addColorStop(0, bm.body);
+                    bg.addColorStop(1, bm.lid);
+                    ctx.fillStyle = bg;
+                    ctx.strokeStyle = active ? '#FFF9EC' : bm.stroke;
+                    ctx.lineWidth = active ? 5.5 : 3.5;
                     ctx.beginPath();
-                    ctx.moveTo(bx - 56, 434); ctx.lineTo(bx + 56, 434);
-                    ctx.lineTo(bx + 46, 558); ctx.lineTo(bx - 46, 558);
+                    ctx.moveTo(bx - 56, 456); ctx.lineTo(bx + 56, 456);
+                    ctx.lineTo(bx + 46, 578); ctx.lineTo(bx - 46, 578);
                     ctx.closePath(); ctx.fill(); ctx.stroke();
+
+                    // Riflesso morbido laterale
+                    ctx.fillStyle = 'rgba(255,255,255,0.2)';
+                    ctx.beginPath();
+                    ctx.moveTo(bx - 42, 468); ctx.lineTo(bx - 28, 468);
+                    ctx.lineTo(bx - 24, 566); ctx.lineTo(bx - 36, 566);
+                    ctx.closePath(); ctx.fill();
 
                     // Etichetta grande
                     ctx.fillStyle = '#FFFDF5';
                     ctx.font = '700 22px "Fredoka", sans-serif';
                     ctx.textAlign = 'center';
-                    ctx.fillText(bm.name, bx, 502);
-                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.fillText(bm.name, bx, 524);
+                    ctx.fillStyle = 'rgba(255,255,255,0.88)';
                     ctx.font = '700 18px "Fredoka", sans-serif';
-                    ctx.fillText(`[${i + 1}]`, bx, 532);
+                    ctx.fillText(`[${i + 1}]`, bx, 554);
                     ctx.restore();
                 });
 
@@ -1515,18 +1451,16 @@
                     const prog = clamp((2.6 - totalLeft) / 2.2, 0, 1);
                     const tx = lerp(W + 160, 660, prog);
                     ctx.save();
-                    ctx.translate(tx, 520);
-                    ctx.fillStyle = '#F5B82E'; ctx.strokeStyle = '#9C680D'; ctx.lineWidth = 5;
+                    ctx.translate(tx, 540);
+                    ctx.fillStyle = '#F5B82E'; ctx.strokeStyle = '#9C680D'; ctx.lineWidth = 4.5;
                     rr(ctx, 0, -108, 175, 118, 18); ctx.fill(); ctx.stroke();
                     ctx.fillStyle = '#5BA6EE';
                     rr(ctx, -84, -84, 92, 94, 18); ctx.fill(); ctx.stroke();
                     ctx.fillStyle = '#D9F2FF';
                     rr(ctx, -74, -70, 56, 40, 8); ctx.fill();
-                    // Lampeggiante
                     ctx.fillStyle = Math.floor(t * 8) % 2 === 0 ? '#FF6F3C' : '#FFD84D';
                     ctx.beginPath(); ctx.arc(-40, -92, 10, 0, Math.PI * 2); ctx.fill();
-                    // Ruote
-                    ctx.fillStyle = '#252B36';
+                    ctx.fillStyle = '#2C3440';
                     ctx.beginPath(); ctx.arc(-40, 14, 24, 0, Math.PI * 2); ctx.fill();
                     ctx.beginPath(); ctx.arc(118, 14, 24, 0, Math.PI * 2); ctx.fill();
                     ctx.fillStyle = '#FFFDF5'; ctx.font = '700 20px "Fredoka", sans-serif';
