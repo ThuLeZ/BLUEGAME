@@ -126,7 +126,11 @@ const KIWI_RUG_SVG = (() => {
         { name: 'chilli', file: 'chilli.jpg', size: 320, align: 'bottom', pad: 0.04 },
         { name: 'bandit_scared', file: 'bandit_scared.jpg', size: 320, align: 'bottom', pad: 0.04 },
         { name: 'chilli_scared', file: 'chilli_scared.jpg', size: 320, align: 'bottom', pad: 0.04 },
-        { name: 'star', file: 'star.jpg', size: 160, align: 'center', pad: 0.06 }
+        { name: 'star', file: 'star.jpg', size: 160, align: 'center', pad: 0.06 },
+        { name: 'food_edamame', file: 'food_edamame.jpg', size: 256, align: 'center', pad: 0.06 },
+        { name: 'food_pane_fata', file: 'food_pane_fata.jpg', size: 256, align: 'center', pad: 0.06 },
+        { name: 'food_lamington', file: 'food_lamington.jpg', size: 256, align: 'center', pad: 0.06 },
+        { name: 'food_torta_anatra', file: 'food_torta_anatra.jpg', size: 256, align: 'center', pad: 0.06 }
     ];
 
     for (const job of chromaJobs) {
@@ -481,7 +485,7 @@ const KIWI_RUG_SVG = (() => {
     fs.writeFileSync(BUNDLE_PATH, bundleJs, 'utf8');
 
     // Render verification contact sheet over sunlit grass green & night indigo
-    const cutoutKeys = ['bluey', 'bingo', 'bandit', 'chilli', 'bandit_scared', 'chilli_scared', 'star', 'hedge', 'xylophone', 'pavlova', 'kiwi_rug'];
+    const cutoutKeys = ['bluey', 'bingo', 'bandit', 'chilli', 'bandit_scared', 'chilli_scared', 'star', 'hedge', 'xylophone', 'pavlova', 'kiwi_rug', 'food_edamame', 'food_pane_fata', 'food_lamington', 'food_torta_anatra'];
     const cardsDay = cutoutKeys.map(k => `
         <div style="background:#7EC05A;border-radius:12px;padding:8px;text-align:center;border:3px solid #4A7D34">
             <img src="${bundle[k]}" style="width:118px;height:118px;object-fit:contain;display:block;margin:0 auto" />
