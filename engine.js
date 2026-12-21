@@ -1142,6 +1142,7 @@
                     draw: () => {
                         ctx.save();
                         ctx.translate(en.x * ts + ts / 2, en.y * ts + ts * 0.44);
+                        if (en.safe > 0) ctx.globalAlpha = 0.6; // appena rientrato: semitrasparente, nessun lampeggio
                         this.characters.drawHeeler(ctx, en.type, state.time, {
                             mode: en.mode || 'normal',
                             flashing: state.powerTimer > 0 && state.powerTimer <= 2.0,

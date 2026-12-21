@@ -57,10 +57,28 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
         d[nx + ',' + ny] = d[x + ',' + y] + 1; if (m[ny][nx] === 3) far = Math.max(far, d[nx + ',' + ny]); q.push([nx, ny]); } }
     return far;
   }));
-  mazes.forEach((m, i) => check(m.deadEnds === 0 && m.tunnel && m.corners && m.xylophones === 4 && xylDist[i] <= 35,
-    `labirinto ${i + 1}: senza vicoli ciechi, tunnel e angoli aperti, 4 xilofoni (il piu lontano a ${xylDist[i]} passi, max 35)`));
+  mazes.forEach((m, i) => check(m.deadEnds === 0 && m.tunnel && m.corners && m.xylophones === 4 && xylDist[i] <= 28,
+    `labirinto ${i + 1}: senza vicoli ciechi, tunnel e angoli aperti, 4 xilofoni (il piu lontano a ${xylDist[i]} passi, max 28)`));
   mazes.forEach((m, i) => check(m.unreachable === 0 && m.symmetric && m.house && m.exit && m.startAndBonus && m.open > 90,
     `labirinto ${i + 1}: simmetrico, tutto raggiungibile, casetta e uscita ok (${m.open} caselle)`));
+
+  // Inseguitore appena rientrato dalla casetta: per un attimo non puo' prendere il giocatore
+  const safe = await page.evaluate(() => {
+    Profile.data.diff = 'facile'; Game.start('BLUEY', 1); Game.pauseTimer = 0; Game.invuln = 0;
+    const en = Game.enemies[0];
+    en.mode = 'eaten'; en.state = 'active'; en.x = 9; en.y = 5; en.tx = 9; en.ty = 5;
+    Game.update();
+    const safeSet = en.safe > 0;
+    en.mode = 'normal'; en.state = 'active'; en.x = en.tx = Game.player.x; en.y = en.ty = Game.player.y;
+    const lives0 = Game.lives; Game.update();
+    const keptLife = Game.lives === lives0;
+    en.safe = 0; Game.invuln = 0; en.x = en.tx = Game.player.x; en.y = en.ty = Game.player.y; Game.update();
+    const caughtAfter = Game.lives < lives0;
+    Game.showMenu();
+    return { safeSet, keptLife, caughtAfter };
+  });
+  check(safe.safeSet && safe.keptLife && safe.caughtAfter,
+    `inseguitore appena rientrato non prende il giocatore (${JSON.stringify(safe)}), poi torna normale`);
 
   // Campagna: ogni livello 1-12 ha un labirinto diverso
   const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
@@ -430,7 +448,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(perf.w < 1900 && Math.abs(perf.ratio - 1900 / 1300) < 0.01 && perf.corners.every(a => a === 255),
     `tela alleggerita ${perf.w}x${perf.h} (stesse proporzioni del mondo) e riempita fino agli angoli [${perf.corners}]`);
   // Bottoni abbastanza grandi per un dito su tablet (la finestra di gioco e' ridotta da --k) e frecce nascoste sulle schede
-  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+  for (const [w, h] of [[768, 1024], [1024, 768], [812, 375], [667, 375]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const tp = await ctx.newPage();
     await tp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
