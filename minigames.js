@@ -101,42 +101,26 @@
             }
             return this.ctx;
         },
+        // Tutti i suoni usano i timbri caldi di AudioSys (marimba, campanelline, ottone smussato)
+        play(name) {
+            if (!this.ensureCtx()) return;
+            try { global.AudioSys.sfx(name); } catch (_) { /* audio non disponibile */ }
+        },
         tone(freq, dur, type = 'triangle', vol = 0.09, endFreq = null) {
-            if (global.AudioSys && global.AudioSys.isOn === false) return;
             const ctx = this.ensureCtx();
-            if (!ctx) return;
+            if (!ctx || !global.AudioSys || !global.AudioSys._glide) return;
             try {
-                const now = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, now);
-                if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
-                g.gain.setValueAtTime(0.001, now);
-                g.gain.linearRampToValueAtTime(vol, now + 0.018);
-                g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-                osc.connect(g);
-                g.connect(global.AudioSys && global.AudioSys.out && global.AudioSys.ctx === ctx ? global.AudioSys.out() : ctx.destination);
-                osc.start(now);
-                osc.stop(now + dur + 0.02);
+                const A = global.AudioSys, t = ctx.currentTime + 0.005, dest = A.out();
+                if (endFreq !== null) A._glide(dest, t, freq, endFreq, dur, vol / 0.09);
+                else A._mar(dest, t, Math.round(69 + 12 * Math.log2(freq / 440)), dur, vol / 0.09);
             } catch (_) { /* audio non disponibile */ }
         },
-        pop() { this.tone(520, 0.11, 'sine', 0.11, 880); },
-        boing() { this.tone(240, 0.19, 'triangle', 0.12, 540); },
-        giggle() {
-            this.tone(420, 0.08, 'sine', 0.08, 300);
-            setTimeout(() => this.tone(480, 0.08, 'sine', 0.08, 320), 75);
-        },
-        star() {
-            [523.3, 659.3, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.08), i * 55));
-        },
-        honk() {
-            this.tone(190, 0.18, 'sawtooth', 0.07, 175);
-            setTimeout(() => this.tone(195, 0.24, 'sawtooth', 0.07, 180), 210);
-        },
-        win() {
-            [523.3, 659.3, 784, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.1), i * 90));
-        }
+        pop() { this.play('M_POP'); },
+        boing() { this.play('M_BOING'); },
+        giggle() { this.play('M_GIGGLE'); },
+        star() { this.play('M_STAR'); },
+        honk() { this.play('M_HONK'); },
+        win() { this.play('M_WIN'); }
     };
 
     // Catalogo ufficiale dei 4 mini-giochi (ordine tra un mondo e l'altro)
@@ -691,13 +675,6 @@
                 this.groove = lerp(this.groove, this.light === 'green' ? 1 : (this.light === 'yellow' ? 0.35 : 0), 1 - Math.exp(-dt * 4));
                 this.statue = lerp(this.statue, this.light === 'red' ? 1 : 0, 1 - Math.exp(-dt * 8));
                 this.pulseS = lerp(this.pulseS, this.dancePulse, 1 - Math.exp(-dt * 10));
-
-                // Ritmo allegro durante il semaforo verde
-                if (this.light === 'green' && this.time - this.lastBeat > 0.42 && totalLeft > 0.2) {
-                    this.lastBeat = this.time;
-                    const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6];
-                    Sfx.tone(notes[Math.floor(this.time * 2.4) % notes.length], 0.14, 'triangle', 0.04);
-                }
 
                 this.phaseTimer -= dt;
                 if (this.phaseTimer <= 0) {
@@ -1676,6 +1653,7 @@
             this._showCard('hide');
             this._updateHud();
             Sfx.boing();
+            if (global.AudioSys && global.AudioSys.playMini) global.AudioSys.playMini(this.activeId); // musica del mini-gioco
             this._startLoop();
         },
 
@@ -1765,6 +1743,7 @@
             if (!this.instance || this.phase === 'done') return this.lastResult;
             this.phase = 'done';
             this.timeLeft = 0;
+            if (global.AudioSys && global.AudioSys.stop) global.AudioSys.stop(); // la musica tace, resta il suono di vittoria
             const raw = this.instance.score || 0;
             const bonusStars = clamp(3 + Math.round(raw / 3), 3, 15);
             const bonusScore = bonusStars * 25;
@@ -1784,6 +1763,7 @@
 
         close(skip = false) {
             this._stopLoop();
+            if (global.AudioSys && global.AudioSys.stop) global.AudioSys.stop();
             const id = this.activeId;
             const result = skip
                 ? { id, stars: 0, score: 0, skipped: true }
