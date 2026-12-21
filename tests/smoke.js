@@ -62,6 +62,10 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   mazes.forEach((m, i) => check(m.unreachable === 0 && m.symmetric && m.house && m.exit && m.startAndBonus && m.open > 90,
     `labirinto ${i + 1}: simmetrico, tutto raggiungibile, casetta e uscita ok (${m.open} caselle)`));
 
+  // Campagna: ogni livello 1-12 ha un labirinto diverso
+  const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
+  check(distinct >= 12, `12 labirinti diversi per i 12 livelli (${distinct})`);
+
   // 2. Velocità indipendente dai fotogrammi al secondo (bug originale: il tempo di gioco dipendeva dal monitor)
   for (const hz of [30, 60, 144]) {
     const dt = await page.evaluate(h => {

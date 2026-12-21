@@ -10,7 +10,7 @@ Apri [`index.html`](index.html) in un browser moderno (nessuna installazione). F
 - **Obiettivo**: raccogli tutte le **stelline** del labirinto. Gli **Xilofoni Magici** (negli angoli) fanno scappare Papà Bandit e Mamma Chilli: toccali per mandarli a casa. La **Mega Pavlova** dà punti extra.
 
 ## Cosa c'è nel gioco
-- **12 livelli** in 4 mondi (giorno, tramonto, notte di lucciole con lanterna, primavera) e 6 labirinti; dopo il livello 12 si continua senza fine. Stelle per livello (3 = nessun cuore perso), cuore in regalo a fine livello, scelta dei livelli sbloccati.
+- **12 livelli** in 4 mondi (giorno, tramonto, notte di lucciole con lanterna, primavera) e 12 labirinti diversi (uno per livello); dopo il livello 12 si continua senza fine. Stelle per livello (3 = nessun cuore perso), cuore in regalo a fine livello, scelta dei livelli sbloccati.
 - **Personaggio = difficoltà**: **Bingo** è più facile (inseguitori più lenti, xilofono più lungo, più protezione); **Bluey** è la sfida (+50% punti). In più la difficoltà **Facile** (predefinita, 5 cuori, un solo inseguitore nei primi 2 livelli) o **Normale**.
 - **4 mini-giochi** degli episodi, che compaiono dopo i livelli 3, 6, 9 e 12 (con tasto «Salta») e si aprono anche dal menu: **Modalità Ballo**, **Unicorse**, **Floss Dance** (Le Nonne), **Notte dei Bidoni**. Danno stelle bonus alla campagna.
 - **Costumi da sbloccare** raccogliendo stelline in tutte le partite: cappello da festa, corona di fiori, occhiali da sole, fiocco, corona.
