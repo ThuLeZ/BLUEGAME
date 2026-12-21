@@ -325,7 +325,7 @@
             font-size: 56px;
             color: #2B4E84;
             margin: 0;
-            line-height: 1.05;
+            line-height: 1.2;
         }
 
         .end-score {
@@ -492,11 +492,30 @@
         #dpad [data-d="down"] { grid-column: 2; grid-row: 2; }
         #dpad [data-d="right"] { grid-column: 3; grid-row: 2; }
         body.touch.playing #dpad { display: grid; }
+        body.mg-open #dpad { display: none !important; }
 
         #pause-btn { pointer-events: auto; cursor: pointer; padding: 5px 14px; }
         #vol-el { display: none; }
         #lives-el { font-size: 20px; letter-spacing: -2px; }
         #score-el, #best-el { min-width: 1.4em; text-align: left; }
+
+
+        /* Bottoni toccabili: il gioco e' ridotto da --k, quindi si compensa (circa 44px reali, max 84px nel gioco) */
+        :root { --tap: min(calc(44px / var(--k, 1)), 84px); }
+        #pause-btn, #vol-btn, #mg-hud button.hud-panel { min-height: var(--tap); min-width: var(--tap); justify-content: center; }
+        .pill-btn, .action-btn.secondary, .mg-card-btn, .mg-ctrl-btn { min-height: var(--tap); }
+        .cos-btn { width: max(46px, var(--tap)); height: max(46px, var(--tap)); }
+        .lvl-btn { min-height: max(66px, var(--tap)); }
+        /* Telefono in verticale: il gioco sarebbe minuscolo, si invita a girarlo (non blocca niente) */
+        #rotate-hint { display: none; position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 50; pointer-events: none;
+            background: #FFF3C4; color: #1F3A63; border: 3px solid #F9A03F; border-radius: 999px; padding: 10px 18px; font: 800 18px/1.2 'Fredoka', 'Baloo 2', system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.25); white-space: nowrap; }
+        @media (orientation: portrait) and (max-width: 600px) { #rotate-hint { display: block; } }
+        /* Telefono in orizzontale: la finestra e' ridotta a circa la meta', quindi bottoni piu' grandi (48px reali) */
+        @media (max-height: 520px) {
+            :root { --tap: min(calc(48px / var(--k, 1)), 140px); }
+            .action-btn, .mg-tab, .lvl-btn { min-height: var(--tap); }
+            .lvl-btn { min-width: var(--tap); }
+        }
 
         @media (max-height: 500px) {
             #dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); opacity: 0.78; }
@@ -506,6 +525,7 @@
 </head>
 
 <body>
+    <div id="rotate-hint" aria-hidden="true">📱↔️ Gira il telefono!</div>
 
     <div id="game-wrapper">
         <div id="ui-layer">
@@ -528,7 +548,7 @@
         </div>
 
         <!-- 19x13 Pac-Man Grid @ 100px/tile = 1900x1300 Storybook Watercolor -->
-        <canvas id="gameCanvas" width="1900" height="1300"></canvas>
+        <canvas id="gameCanvas" width="1425" height="975"></canvas>
 
         <div id="menu-screen" class="overlay-screen">
             <canvas id="menu-bg-canvas" width="1026" height="702"></canvas>
@@ -670,7 +690,13 @@
             ["##########", "#o........", "#.##.###.#", "#.#..#....", "#.#.#..##5", "#...#.##44", " .###.##44", "#...#..###", "#.#..#... ", "#.#....#.#", "#.#.##....", "#o.....#. ", "##########"],
             ["##########", "#o........", "#.#.###.#.", "#...###...", "##.#...##5", "#....#.#44", " .#.#..#44", "##..#.####", "##.##.... ", "#...####.#", "#.#.#....#", "#o....#.. ", "##########"],
             ["##########", "#o........", "#..####.##", "#.#...#...", "#...#..##5", "#.#.##.#44", " ....#.#44", "##.#.#.###", "#..#.#... ", "#....#.#.#", "#.#.##...#", "#o.....#. ", "##########"],
-            ["##########", "#o..#.....", "#.#...##.#", "#.##.#....", "#.##.#.##5", "#.##.#.#44", " ..#.#.#44", "#..#.#.###", "##.#.#... ", "#.....##.#", "#.#.#..#.#", "#o..#..#. ", "##########"]
+            ["##########", "#o........", "#.#.###.##", "#.........", "##.###.##5", "##.#...#44", " ..#.#.#44", "#.##.#.###", "#....#... ", "#.##...#.#", "#.##.#...#", "#o...##.. ", "##########"],
+            ["##########", "#o.#......", "#....#.###", "##.#.#....", "##.#...##5", "##...#.#44", " .##.#.#44", "#.##...###", "#..#.#... ", "#....##.##", "#.#.#...##", "#o....#.. ", "##########"],
+            ["##########", "#o...#....", "#.##.#.##.", "#....#....", "####...##5", "#.....##44", " .#.#.##44", "#...#..###", "#.#.##... ", "#.....###.", "#.#.#..##.", "#o..#.... ", "##########"],
+            ["##########", "#o........", "#.#####.##", "#..#..#...", "##.#...##5", "#..###.#44", " .###..#44", "#.....####", "#.###.... ", "#.#...#.##", "#.#.#.#...", "#o....##. ", "##########"],
+            ["##########", "#o........", "#..###.###", "#.#.......", "#...#..##5", "#.#.#.##44", " .#.#.##44", "#.#....###", "#.#.##... ", "#....#.###", "#.##.#...#", "#o.....#. ", "##########"],
+            ["##########", "#o........", "#.#.#.####", "#.........", "###..#.##5", "###..#.#44", " ..#.#.#44", "##.#.#.###", "##.#..... ", "#....#.#.#", "#.##.#.#.#", "#o...#... ", "##########"],
+            ["##########", "#o........", "#.#.#.#.##", "#.#.......", "#..#.#.##5", "##...#.#44", " .##...#44", "#.#..#.###", "#.#...... ", "#.###.#.##", "#.##..#.##", "#o....... ", "##########"]
         ];
 
         function buildMaze(half) {
@@ -749,26 +775,56 @@
             key: 'bluey_pacman_profile_v2',
             data: { unlocked: 1, stars: {}, totalDots: 0, costume: 'none', char: 'BINGO', diff: 'facile', finished: false },
 
+            // Valida i dati letti (da qualunque fonte): numeri anche scritti come testo, valori fuori limite, campi mancanti.
+            sanitize(d) {
+                if (!d || typeof d !== 'object') return null;
+                const n = (v, min, max, def) => {
+                    if (typeof v === 'string' && v.trim() !== '') v = Number(v);
+                    return Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : def;
+                };
+                const out = {
+                    unlocked: n(d.unlocked, 1, CAMPAIGN_LEN + 1, 1),
+                    totalDots: n(d.totalDots, 0, 1e9, 0),
+                    stars: {},
+                    char: d.char === 'BINGO' ? 'BINGO' : 'BLUEY',
+                    diff: DIFFS[d.diff] ? d.diff : 'facile',
+                    finished: d.finished === true,
+                    costume: COSTUMES.some(c => c.id === d.costume) ? d.costume : 'none'
+                };
+                for (let l = 1; l <= CAMPAIGN_LEN; l++) {
+                    const s = d.stars && d.stars[l];
+                    if (s !== undefined && s !== null) out.stars[l] = n(s, 0, 3, 0);
+                }
+                return out;
+            },
+
             load() {
+                let raw = null;
                 try {
-                    const raw = localStorage.getItem(this.key);
+                    raw = localStorage.getItem(this.key);
                     if (raw) {
-                        const d = JSON.parse(raw);
-                        const n = (v, min, max, def) => (Number.isFinite(v) ? Math.min(max, Math.max(min, Math.floor(v))) : def);
-                        this.data.unlocked = n(d.unlocked, 1, CAMPAIGN_LEN + 1, 1);
-                        this.data.totalDots = n(d.totalDots, 0, 1e9, 0);
-                        this.data.stars = {};
-                        for (let l = 1; l <= CAMPAIGN_LEN; l++) {
-                            const s = d.stars && d.stars[l];
-                            if (Number.isFinite(s)) this.data.stars[l] = n(s, 0, 3, 0);
-                        }
-                        this.data.char = d.char === 'BINGO' ? 'BINGO' : 'BLUEY';
-                        this.data.diff = DIFFS[d.diff] ? d.diff : 'facile';
-                        this.data.finished = d.finished === true;
-                        this.data.costume = COSTUMES.some(c => c.id === d.costume) ? d.costume : 'none';
+                        const clean = this.sanitize(JSON.parse(raw));
+                        if (clean) Object.assign(this.data, clean);
+                        else throw new Error('formato non valido');
                     }
-                } catch (_) { /* private mode or corrupt data: start fresh */ }
+                } catch (_) {
+                    // localStorage non disponibile (modalità privata) o dati rovinati: si riparte da zero,
+                    // ma la copia rovinata resta in una chiave di riserva invece di essere cancellata.
+                    try { if (raw) localStorage.setItem(this.key + '_rovinato', raw); } catch (__) { }
+                }
                 if (!this.costumeUnlocked(this.data.costume)) this.data.costume = 'none';
+            },
+
+            // Un'altra scheda ha salvato: tieni il meglio dei due (stelline, livelli, record), mai di meno.
+            mergeFrom(raw) {
+                let other = null;
+                try { other = this.sanitize(JSON.parse(raw)); } catch (_) { }
+                if (!other) return;
+                const d = this.data;
+                d.unlocked = Math.max(d.unlocked, other.unlocked);
+                d.totalDots = Math.max(d.totalDots, other.totalDots);
+                d.finished = d.finished || other.finished;
+                for (const l in other.stars) d.stars[l] = Math.max(d.stars[l] || 0, other.stars[l]);
             },
 
             save() {
@@ -810,6 +866,34 @@
                 }
             },
 
+            // Uscita unica: volume generale più basso + limitatore morbido, così niente suoni forti o distorti
+            out() {
+                this.init();
+                if (!this.ctx) return null;
+                if (!this.master) {
+                    this.master = this.ctx.createGain();
+                    this.master.gain.value = 0.7;
+                    const lim = this.ctx.createDynamicsCompressor();
+                    lim.threshold.value = -14; lim.knee.value = 12; lim.ratio.value = 8;
+                    lim.attack.value = 0.003; lim.release.value = 0.2;
+                    this.master.connect(lim);
+                    lim.connect(this.ctx.destination);
+                }
+                return this.master;
+            },
+
+            // Il muto scelto resta anche dopo aver chiuso e riaperto il gioco
+            loadMute() {
+                try { this.isOn = localStorage.getItem('bluey_audio_muted') !== '1'; } catch (_) { }
+                this.updateUi();
+            },
+            updateUi() {
+                const label = document.getElementById('vol-el');
+                const icon = document.getElementById('vol-icon');
+                if (label) label.innerText = this.isOn ? 'ON' : 'OFF';
+                if (icon) icon.innerText = this.isOn ? '🎵' : '🔇';
+            },
+
             playTone(midiName, len, when) {
                 if (!this.isOn || !this.ctx) return;
                 const freqs = { 'C4': 261.6, 'D4': 293.7, 'E4': 329.6, 'F4': 349.2, 'G4': 392.0, 'A4': 440.0, 'B4': 493.9, 'C5': 523.3 };
@@ -828,7 +912,7 @@
                 gain.gain.linearRampToValueAtTime(0.001, t + len - 0.02);
 
                 osc.connect(gain);
-                gain.connect(this.ctx.destination);
+                gain.connect(this.out());
                 osc.start(t);
                 osc.stop(t + len);
             },
@@ -854,7 +938,7 @@
                 gain.gain.linearRampToValueAtTime(0.001, t + len * 0.85);
 
                 osc.connect(gain);
-                gain.connect(this.ctx.destination);
+                gain.connect(this.out());
                 osc.start(t);
                 osc.stop(t + len);
             },
@@ -877,10 +961,8 @@
 
             toggle() {
                 this.isOn = !this.isOn;
-                const label = document.getElementById('vol-el');
-                const icon = document.getElementById('vol-icon');
-                if (label) label.innerText = this.isOn ? 'ON' : 'OFF';
-                if (icon) icon.innerText = this.isOn ? '🎵' : '🔇';
+                this.updateUi();
+                try { localStorage.setItem('bluey_audio_muted', this.isOn ? '0' : '1'); } catch (_) { }
 
                 if (this.isOn) {
                     if (Game.active && !Game.paused) this.start();
@@ -903,13 +985,14 @@
                 this.timer = setTimeout(() => this.schedule(), 25);
             },
 
-            sfx(type) {
+            sfx(type, step) {
                 if (!this.ctx || !this.isOn) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume();
                 const t = this.ctx.currentTime;
                 const note = (freq, start, len, vol, wave) => {
                     const o = this.ctx.createOscillator();
                     const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.ctx.destination);
+                    o.connect(g); g.connect(this.out());
                     o.type = wave || 'triangle';
                     o.frequency.setValueAtTime(freq, start);
                     g.gain.setValueAtTime(vol, start);
@@ -920,17 +1003,18 @@
                 if (type === 'POP') {
                     const o = this.ctx.createOscillator();
                     const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.ctx.destination);
+                    o.connect(g); g.connect(this.out());
                     o.type = 'sine';
-                    o.frequency.setValueAtTime(500, t);
-                    o.frequency.exponentialRampToValueAtTime(880, t + 0.07);
+                    const m = [1, 1.125, 1.25, 1.5, 1.667][(step || 0) % 5];
+                    o.frequency.setValueAtTime(500 * m, t);
+                    o.frequency.exponentialRampToValueAtTime(880 * m, t + 0.07);
                     g.gain.setValueAtTime(0.08, t);
                     g.gain.linearRampToValueAtTime(0.001, t + 0.08);
                     o.start(t); o.stop(t + 0.08);
                 } else if (type === 'POWER') {
                     const o = this.ctx.createOscillator();
                     const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.ctx.destination);
+                    o.connect(g); g.connect(this.out());
                     o.type = 'triangle';
                     o.frequency.setValueAtTime(660, t);
                     o.frequency.linearRampToValueAtTime(1320, t + 0.35);
@@ -951,6 +1035,8 @@
                 }
             }
         };
+
+        window.AudioSys = AudioSys; // i mini-giochi (minigames.js) leggono muto e uscita da qui
 
         // --- GAME LOGIC ---
         const Game = {
@@ -1126,7 +1212,7 @@
                     lookY: 0
                 };
 
-                const boost = Math.min(0.022, (this.level - 1) * 0.003);
+                const boost = Math.min(0.033, (this.level - 1) * 0.003);
                 const cm = this.charMod || CHAR_MODS.BLUEY;
                 const effSpeedMult = (cm.enemySpeedMult > 1 && this.diffKey === 'facile') ? 1.0 : cm.enemySpeedMult;
                 const sp = this.diff.speed * effSpeedMult;
@@ -1231,7 +1317,7 @@
                 this.score = 0;
                 this.runDots = 0;
                 this.lives = this.maxLives;
-                this.time = 0;
+                this.time = 0; this.dotStreak = 0; this.lastDotAt = -9;
                 this.dustTimer = 0;
                 this.enemyDustTimer = 0;
 
@@ -1270,6 +1356,8 @@
 
             togglePause() {
                 if (!this.active || this.mode !== 'play') return;
+                // un pulsante col focus reagirebbe a Spazio/Invio (es. riattiverebbe subito la pausa)
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
                 this.paused = !this.paused;
                 document.getElementById('pause-screen').classList.toggle('hidden', !this.paused);
                 if (this.paused) {
@@ -1284,6 +1372,7 @@
             requestDirection(req) {
                 if (!this.active || this.paused) return;
                 this.player.nextDir = { x: req.x, y: req.y };
+                this.player.nextDirT = 1.2; // la scelta vale ~1 secondo, poi si dimentica
 
                 // Instant 180-degree mid-tile reversal (authentic Pac-Man feel)
                 const cur = this.player.dir;
@@ -1312,6 +1401,10 @@
                 const dx = this.player.tx - this.player.x;
                 const dy = this.player.ty - this.player.y;
                 let moved = false;
+                if (this.player.nextDirT > 0) {
+                    this.player.nextDirT -= dt;
+                    if (this.player.nextDirT <= 0) this.player.nextDir = { x: 0, y: 0 };
+                }
 
                 if (Math.abs(dx) < speed && Math.abs(dy) < speed) {
                     this.player.x = this.player.tx;
@@ -1407,6 +1500,7 @@
                                 en.mode = 'normal';
                                 en.state = 'exiting';
                                 en.releaseTimer = 0.25;
+                                en.safe = 2.5; // appena rientrato: per un attimo non puo' prendere il giocatore
                                 continue;
                             }
                             const step = this.findNextStepToHouse(en.x, en.y);
@@ -1536,7 +1630,7 @@
                 this.powerDuration = dur;
                 this.tagCombo = 0;
                 AudioSys.sfx('POWER');
-                GfxEngine.camera.shake(7, 0.25);
+                GfxEngine.camera.shake(3, 0.25);
                 GfxEngine.camera.pulseZoom(0.025);
 
                 this.enemies.forEach(en => {
@@ -1548,7 +1642,8 @@
                             if (Math.hypot(en.tx - en.x, en.ty - en.y) > 0.01) {
                                 const ntx = en.tx + rev.x;
                                 const nty = en.ty + rev.y;
-                                if (this.isWalkableForEnemy(ntx, nty, en)) {
+                                // nel tunnel il bersaglio fuori dal labirinto farebbe uscire l'inseguitore dallo schermo
+                                if (ntx >= 0 && ntx < this.map[0].length && this.isWalkableForEnemy(ntx, nty, en)) {
                                     en.tx = ntx;
                                     en.ty = nty;
                                 }
@@ -1562,7 +1657,7 @@
             handleCaught() {
                 this.lives -= 1;
                 AudioSys.sfx('LOSE');
-                GfxEngine.camera.shake(8, 0.3);
+                GfxEngine.camera.shake(4, 0.3);
                 this.updateHud();
 
                 if (this.lives <= 0) {
@@ -1621,6 +1716,7 @@
                 document.getElementById('lvl-reward').innerText = parts.join(' · ');
                 document.getElementById('lvl-next').innerText = mgMeta ? `🎮 ${mgMeta.title} ➜` : (isFinal ? 'Continua ➜' : 'Avanti ➜');
                 document.getElementById('lvl-skip-mg').classList.toggle('hidden', !mgMeta);
+                document.body.classList.remove('playing'); // niente frecce sopra la scheda
                 document.getElementById('level-screen').classList.remove('hidden');
             },
 
@@ -1678,6 +1774,7 @@
                 }
 
                 if (this.invuln > 0) this.invuln = Math.max(0, this.invuln - dt);
+                for (const en of this.enemies) if (en.safe > 0) en.safe = Math.max(0, en.safe - dt);
 
                 // Scatter / chase rhythm (frozen while the xylophone power is on)
                 if (this.powerTimer <= 0) {
@@ -1703,7 +1800,10 @@
                             this.score += Math.round(10 * mult);
                             this.dotsCollected += 1;
                             this.runDots += 1;
-                            AudioSys.sfx('POP');
+                            // Le stelline di fila fanno una scaletta di note (si resta nella stessa famiglia di suoni)
+                            this.dotStreak = (this.time - (this.lastDotAt || -9) < 0.7) ? this.dotStreak + 1 : 0;
+                            this.lastDotAt = this.time;
+                            AudioSys.sfx('POP', this.dotStreak);
                             GfxEngine.particles.spawnBurst(ix, iy, ['#FFD54F', '#FFF176', '#FFFFFF'], 'burst');
 
                             // Lifetime star counter unlocks costumes
@@ -1783,13 +1883,13 @@
                             scoreChanged = true;
                             en.mode = 'eaten';
                             AudioSys.sfx('TAG');
-                            GfxEngine.camera.shake(5, 0.2);
+                            GfxEngine.camera.shake(2, 0.2);
                             const ex = en.x * ts + ts / 2;
                             const ey = en.y * ts + ts / 2;
                             GfxEngine.particles.spawnBurst(ex, ey, ['#81D4FA', '#FFFFFF', '#FFD54F'], 'sparkle');
                             GfxEngine.particles.spawnPopup(ex, ey, `+${pts}`, '#1565C0');
                             GfxEngine.particles.spawnEmote(ex, ey, 'PRESO!');
-                        } else if (en.mode === 'normal' && this.invuln <= 0) {
+                        } else if (en.mode === 'normal' && this.invuln <= 0 && !(en.safe > 0)) {
                             if (scoreChanged) this.updateHud();
                             this.handleCaught();
                             return;
@@ -2084,12 +2184,23 @@
             return !document.getElementById(id).classList.contains('hidden');
         }
 
+        // Lettere WASD per posizione fisica del tasto (e.code): funziona anche su tastiere AZERTY (ZQSD) o con altri layout.
+        // Se e.code manca (eventi sintetici) si usa e.key.
+        function normKey(e) {
+            const pos = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' }[e.code];
+            if (pos) return pos;
+            const key = (e.key || '').toLowerCase();
+            if (e.code && /^Key/.test(e.code) && 'wasd'.includes(key) && key.length === 1) return ''; // lettera spostata di posto
+            return key;
+        }
+        window.normKey = normKey;
+
         window.addEventListener('keydown', e => {
             if (window.MiniGames && MiniGames.isOpen()) {
                 MiniGames.handleKey(e);
                 return;
             }
-            const key = e.key.toLowerCase();
+            const key = normKey(e);
             if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key) && !e.target.closest('button')) {
                 e.preventDefault();
             }
@@ -2150,6 +2261,8 @@
             });
         })();
 
+        AudioSys.loadMute();
+
         // Pause automatically when the tab or app goes to the background, and save progress
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
@@ -2158,6 +2271,44 @@
             }
         });
         window.addEventListener('pagehide', () => Profile.save());
+        // Perdita del focus (clic fuori, cambio finestra): metti in pausa come per la scheda in background
+        window.addEventListener('blur', () => {
+            if (Game.active && Game.mode === 'play' && !Game.paused) Game.togglePause();
+        });
+
+        // Gamepad minimo: croce direzionale o stick sinistro per muoversi, Start per la pausa, A/B per confermare
+        (function setupGamepad() {
+            if (!navigator.getGamepads) return;
+            let prev = { dir: '', start: false, a: false };
+            function poll() {
+                const pad = [...navigator.getGamepads()].find(g => g && g.connected);
+                if (pad) {
+                    const b = i => !!(pad.buttons[i] && pad.buttons[i].pressed);
+                    const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+                    let d = '';
+                    if (b(12) || ay < -0.5) d = 'up';
+                    else if (b(13) || ay > 0.5) d = 'down';
+                    else if (b(14) || ax < -0.5) d = 'left';
+                    else if (b(15) || ax > 0.5) d = 'right';
+                    const start = b(9), a = b(0);
+                    if (d && d !== prev.dir && !(window.MiniGames && MiniGames.isOpen())) {
+                        Game.requestDirection({ up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 } }[d]);
+                    }
+                    if (start && !prev.start && !(window.MiniGames && MiniGames.isOpen())) Game.togglePause();
+                    if (a && !prev.a) {
+                        if (window.MiniGames && MiniGames.isOpen()) MiniGames.handleKey({ key: ' ', code: 'Space', preventDefault() {} });
+                        else if (isShown('level-screen')) Game.nextFromLevelScreen();
+                        else if (isShown('pause-screen')) Game.togglePause();
+                        else if (isShown('end-screen')) Game.retry();
+                    }
+                    prev = { dir: d, start, a };
+                }
+                requestAnimationFrame(poll);
+            }
+            requestAnimationFrame(poll);
+        })();
+        // Più schede aperte insieme: quando un'altra scheda salva, unisci i progressi invece di sovrascriverli
+        window.addEventListener('storage', e => { if (e.key === Profile.key && e.newValue) Profile.mergeFrom(e.newValue); });
 
         // Scale the whole 1026x702 game window to fit any screen without distorting it
         function fitGame() {
