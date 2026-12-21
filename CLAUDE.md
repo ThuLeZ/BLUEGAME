@@ -32,8 +32,10 @@ come predefinita. Si apre `index.html` nel browser; non c'è un server.
 2. Prima del commit: `node tests/smoke.js` tutto verde (richiede Playwright; ~3 minuti).
 3. Revisione delle modifiche; correggi i problemi veri e riporta l'esito.
 4. Commit e PR in italiano, senza nomi di modelli.
-5. Squash merge solo con l'ok del proprietario e con lo SHA atteso; poi riallinea il branch a `main`
-   (`git merge -s ours origin/main`) senza force push.
+5. Autorizzazione permanente del proprietario (dal 2026-12-21): dopo i test verdi apri la PR e fai lo squash merge
+   da solo, con lo SHA atteso, senza chiedere conferma; poi riallinea il branch a `main`
+   (`git merge -s ours origin/main`) senza force push. Resta vietato: commit diretti su `main`, force push,
+   riscrivere la storia, unire con test non verdi. Riassumi sempre al proprietario cosa è stato unito e cosa non è stato provato.
 6. Dopo l'unione, prepara per Antigravity un prompt solo se serve un'operazione sul cloud.
 
 ## Sicurezza e onestà
