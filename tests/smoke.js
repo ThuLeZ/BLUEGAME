@@ -80,6 +80,40 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(safe.safeSet && safe.keptLife && safe.caughtAfter,
     `inseguitore appena rientrato non prende il giocatore (${JSON.stringify(safe)}), poi torna normale`);
 
+  // Difficolta' adatta ai bambini: in Facile la velocita' degli inseguitori sale piano, mai in discesa
+  const ramp = await page.evaluate(() => {
+    const v = [];
+    for (let l = 1; l <= 12; l++) { Profile.data.diff = 'facile'; Game.start('BLUEY', l); v.push(Game.enemies[0].baseSpeed); }
+    Profile.data.diff = 'facile'; Game.start('BLUEY', 1); const rel1 = Game.enemies[0].releaseTimer;
+    Profile.data.diff = 'facile'; Game.start('BLUEY', 2); const rel2 = Game.enemies[0].releaseTimer;
+    Game.showMenu();
+    return { v, rel1, rel2 };
+  });
+  check(ramp.v.every((x, i) => i === 0 || x >= ramp.v[i - 1]) && ramp.v[0] < ramp.v[11] * 0.85 && ramp.rel1 > ramp.rel2 + 2,
+    `Facile: inseguitori da ${ramp.v[0].toFixed(3)} (liv 1) a ${ramp.v[11].toFixed(3)} (liv 12), sempre in salita; liv 1 con ${ramp.rel1.toFixed(1)} s di respiro`);
+
+  // Movimento fluido: il disegno interpola tra due passi logici, il giro e' graduale, il tunnel non si "attraversa"
+  const smooth = await page.evaluate(() => {
+    Profile.data.diff = 'facile'; Game.start('BLUEY', 1); Game.pauseTimer = 0; Game.invuln = 99;
+    const P = Game.player; P.x = P.tx = 3; P.y = P.ty = 1; P.px = 3; P.py = 1; P.facing = 1; P.faceR = 1; P.isMoving = true;
+    P.x = 3.4; // dopo un passo logico
+    const seen = []; const orig = GfxEngine.renderFrame;
+    GfxEngine.renderFrame = (c, st) => { seen.push({ x: st.player.x, f: st.player.faceR, t: st.time }); };
+    const t0 = Game.time; Game.frameDt = 1 / 144;
+    Game.acc = 0; Game.render(); Game.acc = STEP / 2; Game.render(); Game.acc = STEP * 0.99; Game.render();
+    P.facing = -1; Game.acc = STEP / 2; Game.render(); const turn1 = seen[3].f;
+    // salto di piu' di una casella (tunnel): disegnato dove e' davvero
+    P.px = 0; P.x = 18; Game.acc = STEP / 2; Game.render(); const tunnelX = seen[4].x;
+    GfxEngine.renderFrame = orig;
+    const restored = P.x === 18 && Game.time === t0;
+    Game.showMenu();
+    return { xs: seen.slice(0, 3).map(v => v.x), turn1, tunnelX, restored };
+  });
+  check(smooth.xs[0] === 3 && Math.abs(smooth.xs[1] - 3.2) < 1e-6 && smooth.xs[2] > 3.39 && smooth.xs[2] < 3.4 + 1e-9,
+    `movimento fluido: tra due passi il personaggio e' disegnato a ${smooth.xs.map(v => v.toFixed(2)).join(' -> ')} (non a scatti)`);
+  check(smooth.turn1 < 1 && smooth.turn1 > -1 && smooth.tunnelX === 18 && smooth.restored,
+    `il giro e' graduale (${smooth.turn1.toFixed(2)}), il tunnel non e' attraversato in dissolvenza, la posizione vera resta intatta`);
+
   // Campagna: ogni livello 1-12 ha un labirinto diverso
   const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
   check(distinct >= 12, `12 labirinti diversi per i 12 livelli (${distinct})`);
@@ -115,7 +149,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
     return out;
   });
   check(info.facileL1 === 1 && info.facileL3 === 2 && info.normale === 2, `facile: 1 inseguitore ai livelli 1-2, poi 2 (${info.facileL1}/${info.facileL3}); normale: ${info.normale}`);
-  check(info.facileLives === 5 && info.normaleLives === 3, `cuori: facile ${info.facileLives}, normale ${info.normaleLives}`);
+  check(info.facileLives === 5 && info.normaleLives === 4, `cuori: facile ${info.facileLives}, normale ${info.normaleLives}`);
   check(info.pausaFerma, 'in pausa il tempo di gioco si ferma');
   check(info.costumeBloccato === false && info.costumeSbloccato === true, 'i costumi si sbloccano con le stelline raccolte');
 
