@@ -114,6 +114,33 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(smooth.turn1 < 1 && smooth.turn1 > -1 && smooth.tunnelX === 18 && smooth.restored,
     `il giro e' graduale (${smooth.turn1.toFixed(2)}), il tunnel non e' attraversato in dissolvenza, la posizione vera resta intatta`);
 
+  // Mini-giochi: passo articolato (gambe a turno) e ballo continuo senza scatti
+  const rigT = await page.evaluate(() => {
+    const img = new Image(); img.src = (window.BLUEY_ASSETS || {}).bluey;
+    return new Promise(res => img.onload = () => {
+      const snap = (t, move) => { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+        const o = GfxEngine.drawRigged(x, img, 20, 10, 160, 160, { t, move }); return { d: x.getImageData(0, 0, 200, 200).data, o }; };
+      const diff = (a, b) => { let n = 0; for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i - 3] - b[i - 3]) > 24) n++; return n; };
+      const a = snap(0.1, 1), b = snap(0.1 + Math.PI / 9.5, 1), idle1 = snap(0.1, 0), idle2 = snap(0.1, 0);
+      res({ walk: diff(a.d, b.d), idle: diff(idle1.d, idle2.d), off: typeof a.o.x === 'number' });
+    });
+  });
+  check(rigT.walk > 150 && rigT.idle === 0 && rigT.off, `passo articolato: tra due fasi del passo cambiano ${rigT.walk} pixel, da fermo nessuno`);
+  const danceSm = await page.evaluate(() => {
+    MiniGames.open('dance', {}); MiniGames.startActive();
+    const g = MiniGames.instance; g.light = 'green'; g.phaseTimer = 99;
+    for (let i = 0; i < 240; i++) g.step(1 / 60, 30);
+    const grooveOn = g.groove;
+    g.light = 'red'; g.step(1 / 60, 30); const s1 = g.statue, g1 = g.groove;
+    for (let i = 0; i < 90; i++) g.step(1 / 60, 30);
+    const ctx = document.createElement('canvas').getContext('2d'); ctx.canvas.width = 1026; ctx.canvas.height = 702;
+    let err = null; try { g.render(ctx); } catch (e) { err = String(e); }
+    return { grooveOn, s1, g1, sEnd: g.statue, gEnd: g.groove, err };
+  });
+  check(danceSm.grooveOn > 0.95 && danceSm.s1 > 0 && danceSm.s1 < 0.3 && danceSm.g1 > 0.9 && danceSm.sEnd > 0.95 && danceSm.gEnd < 0.05 && !danceSm.err,
+    `ballo: passaggio ballo -> statua graduale (dopo 1 passo ${danceSm.s1.toFixed(2)}, poi ${danceSm.sEnd.toFixed(2)}), disegno senza errori ${danceSm.err || ''}`);
+  await page.evaluate(() => MiniGames.close(true));
+
   // Campagna: ogni livello 1-12 ha un labirinto diverso
   const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
   check(distinct >= 12, `12 labirinti diversi per i 12 livelli (${distinct})`);
