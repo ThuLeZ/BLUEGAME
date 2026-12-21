@@ -87,7 +87,11 @@
         ctx: null,
         ensureCtx() {
             if (global.AudioSys && global.AudioSys.isOn === false) return null;
-            if (global.AudioSys && global.AudioSys.ctx) return global.AudioSys.ctx;
+            if (global.AudioSys && global.AudioSys.out && global.AudioSys.out()) {
+                const c = global.AudioSys.ctx;
+                if (c.state === 'suspended') { try { c.resume(); } catch (_) { /* ignore */ } }
+                return c;
+            }
             if (!this.ctx) {
                 const AC = global.AudioContext || global.webkitAudioContext;
                 if (AC) this.ctx = new AC();
@@ -112,7 +116,7 @@
                 g.gain.linearRampToValueAtTime(vol, now + 0.018);
                 g.gain.exponentialRampToValueAtTime(0.001, now + dur);
                 osc.connect(g);
-                g.connect(ctx.destination);
+                g.connect(global.AudioSys && global.AudioSys.out && global.AudioSys.ctx === ctx ? global.AudioSys.out() : ctx.destination);
                 osc.start(now);
                 osc.stop(now + dur + 0.02);
             } catch (_) { /* audio non disponibile */ }
@@ -1639,6 +1643,7 @@
 
             const screen = document.getElementById('minigame-screen');
             if (screen) screen.classList.remove('hidden');
+            document.body.classList.add('mg-open');
 
             this._getCanvas();
             this._buildControls();
@@ -1674,7 +1679,7 @@
 
         handleKey(e) {
             if (!this.isOpen()) return false;
-            const key = e.key.toLowerCase();
+            const key = window.normKey ? window.normKey(e) : e.key.toLowerCase();
             if (key === 'escape') {
                 e.preventDefault();
                 this.close(this.phase !== 'done');
@@ -1783,6 +1788,7 @@
 
             const screen = document.getElementById('minigame-screen');
             if (screen) screen.classList.add('hidden');
+            document.body.classList.remove('mg-open');
             const card = document.getElementById('mg-card');
             if (card) card.classList.add('hidden');
 
@@ -1817,4 +1823,5 @@
     };
 
     global.MiniGames = MiniGames;
+    MiniGames.Sfx = Sfx; // esposto per i test audio
 })(window);

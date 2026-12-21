@@ -37,9 +37,28 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
       symmetric: m.every(r => r.every((c, x) => c === r[18 - x])),
       house: m[4][9] === 5 && m[5][9] === 4 && m[6][8] === 4,
       exit: m[3][8] === 0 && m[3][9] === 0 && m[3][10] === 0,
-      startAndBonus: walk(9, 11) && walk(9, 8)
+      startAndBonus: walk(9, 11) && walk(9, 8),
+      // anti soft-lock: nessun vicolo cieco (1 sola uscita), tunnel aperto, angoli dei nemici percorribili,
+      // 4 xilofoni, tutti entro 35 passi dalla partenza (un bambino non deve vagare a lungo per trovarli)
+      deadEnds: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (walk(x, y)) {
+        let c = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy;
+          if (walk(nx, ny) || (ny === 6 && (nx < 0 || nx >= W))) c++; } if (c < 2) n++; } return n; })(),
+      tunnel: walk(0, 6) && walk(18, 6),
+      corners: walk(17, 1) && walk(1, 11),
+      xylophones: m.flat().filter(c => c === 3).length
     };
   }));
+  const xylDist = await page.evaluate(() => HALF_MAZES.map(h => {
+    const m = buildMaze(h), W = 19, d = { '9,11': 0 }, q = [[9, 11]]; let far = 0;
+    while (q.length) { const [x, y] = q.shift();
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let nx = x + dx, ny = y + dy;
+        if (ny === 6 && nx < 0) nx = W - 1; else if (ny === 6 && nx >= W) nx = 0;
+        if (ny < 0 || ny > 12 || nx < 0 || nx >= W || ![0, 2, 3].includes(m[ny][nx]) || d[nx + ',' + ny] !== undefined) continue;
+        d[nx + ',' + ny] = d[x + ',' + y] + 1; if (m[ny][nx] === 3) far = Math.max(far, d[nx + ',' + ny]); q.push([nx, ny]); } }
+    return far;
+  }));
+  mazes.forEach((m, i) => check(m.deadEnds === 0 && m.tunnel && m.corners && m.xylophones === 4 && xylDist[i] <= 35,
+    `labirinto ${i + 1}: senza vicoli ciechi, tunnel e angoli aperti, 4 xilofoni (il piu lontano a ${xylDist[i]} passi, max 35)`));
   mazes.forEach((m, i) => check(m.unreachable === 0 && m.symmetric && m.house && m.exit && m.startAndBonus && m.open > 90,
     `labirinto ${i + 1}: simmetrico, tutto raggiungibile, casetta e uscita ok (${m.open} caselle)`));
 
@@ -78,6 +97,45 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(info.pausaFerma, 'in pausa il tempo di gioco si ferma');
   check(info.costumeBloccato === false && info.costumeSbloccato === true, 'i costumi si sbloccano con le stelline raccolte');
 
+  // 3b. Tunnel: se parte lo xilofono mentre un inseguitore attraversa il tunnel, non deve uscire dal labirinto
+  const tun = await page.evaluate(() => {
+    const res = [];
+    for (const side of ['R', 'L']) {
+      Profile.data.diff = 'normale'; Game.start('BLUEY', 1); Game.pauseTimer = 0;
+      const e = Game.enemies[0], T = Game.tunnelRow;
+      e.state = 'active'; e.mode = 'normal'; e.y = T; e.ty = T;
+      if (side === 'R') { e.x = 18.3; e.tx = 18; e.dir = { x: -1, y: 0 }; } else { e.x = 0.3; e.tx = 0; e.dir = { x: 1, y: 0 }; }
+      Game.triggerPowerMode();
+      let min = 99, max = -99;
+      for (let i = 0; i < 300; i++) { Game.updateEnemies(1 / 60); min = Math.min(min, e.x); max = Math.max(max, e.x); }
+      res.push({ min, max });
+    }
+    Game.showMenu();
+    return res;
+  });
+  check(tun.every(r => r.min >= -0.51 && r.max <= 18.51), `tunnel: inseguitore con xilofono resta nel labirinto (x da ${Math.min(...tun.map(r => r.min)).toFixed(2)} a ${Math.max(...tun.map(r => r.max)).toFixed(2)})`);
+
+  // 3c. Nessun inseguitore resta fermo oltre 2 s (livelli 1-12, facile e normale, con xilofono ogni 20 s)
+  const stuck = await page.evaluate(() => {
+    let worst = 0, off = 0;
+    for (const diff of ['facile', 'normale']) for (let lvl = 1; lvl <= 12; lvl += 3) {
+      Profile.data.diff = diff; Game.start('BLUEY', lvl); Game.pauseTimer = 0;
+      const st = Game.enemies.map(() => ({ k: null, n: 0 }));
+      for (let n = 0; n < 60 * 90 && Game.mode === 'play'; n++) {
+        if (n % 1200 === 300) Game.triggerPowerMode();
+        if (n % 15 === 0) { const d = [[0, -1], [0, 1], [-1, 0], [1, 0]][n / 15 % 4]; Game.requestDirection({ x: d[0], y: d[1] }); }
+        Game.invuln = 1e9; Game.update();
+        Game.items.length || Game.items.push({ x: 9, y: 11, type: 'dot' });
+        Game.enemies.forEach((e, i) => { const k = e.x + ',' + e.y + e.state + e.mode, s = st[i];
+          if (e.state === 'inHouse') s.n = 0; else if (s.k === k) s.n++; else s.n = 0; s.k = k; worst = Math.max(worst, s.n);
+          if (e.x < -0.6 || e.x > 18.6) off++; });
+      }
+    }
+    Game.showMenu();
+    return { worst, off };
+  });
+  check(stuck.worst < 120 && stuck.off === 0, `inseguitori mai fermi oltre 2 s (peggiore: ${stuck.worst} passi) e mai fuori dal labirinto (${stuck.off})`);
+
   // 4. Un giocatore automatico completa tutti i 12 livelli (+1 oltre il finale) in modalità facile
   await page.evaluate(() => {
     window.bot = function () {
@@ -95,17 +153,20 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
     };
   });
   await page.evaluate(() => { Profile.data.diff = 'facile'; Game.start('BLUEY', 1); });
-  let allDone = true, lastLevel = 0;
+  let allDone = true, lastLevel = 0; const levelSecs = [];
   for (let l = 1; l <= 13; l++) {
     const r = await page.evaluate(() => {
-      let n = 0; while (n < 60 * 60 * 6 && Game.active && Game.mode === 'play') { if (n % 5 === 0) bot(); Game.update(); n++; }
-      return { active: Game.active, mode: Game.mode, level: Game.level };
+      const t0 = Game.time; let n = 0; while (n < 60 * 60 * 6 && Game.active && Game.mode === 'play') { if (n % 5 === 0) bot(); Game.update(); n++; }
+      return { active: Game.active, mode: Game.mode, level: Game.level, secs: Game.time - t0 };
     });
+    levelSecs.push(r.secs);
     if (!r.active || r.mode !== 'levelDone') { allDone = false; break; }
     lastLevel = r.level;
     await page.evaluate(() => Game.advance());
   }
   check(allDone && lastLevel === 13, `il giocatore automatico completa i livelli 1-13 (ultimo: ${lastLevel})`);
+  // durata: con il giocatore automatico ogni livello resta sotto i 90 s (un bambino ne impiega di piu, ma non esplode)
+  check(levelSecs.length === 13 && Math.max(...levelSecs) < 90, `durata livelli col giocatore automatico: min ${Math.min(...levelSecs).toFixed(0)} s, max ${Math.max(...levelSecs).toFixed(0)} s (limite 90)`);
   const prof = await page.evaluate(() => Profile.data);
   check(prof.finished === true && prof.unlocked === 13 && Object.keys(prof.stars).length === 12, 'progressi salvati: 12 livelli con stelle, gioco finito');
 
@@ -204,6 +265,195 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(mgSkip.skipHiddenL1 && mgSkip.openedId === 'unicorse' && mgSkip.skipped && mgSkip.dotsUnchanged &&
     mgSkip.nextLevel === 7 && mgSkip.nextWorld === 'Notte di lucciole',
     `salto mini-gioco dopo liv 6: 0 bonus -> liv ${mgSkip.nextLevel} (${mgSkip.nextWorld}), tasto Salta nascosto al liv 1`);
+
+  // 9. Comandi: AZERTY, pausa con Spazio dopo il pulsante, perdita del focus, gamepad
+  await page.evaluate(() => { Game.showMenu(); Game.start('BLUEY', 1); });
+  const kd = (key, code) => page.evaluate(([k, c]) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, code: c })), [key, code]);
+  const nd = () => page.evaluate(() => Game.player.nextDir);
+  await kd('z', 'KeyW'); const up = await nd();
+  await kd('q', 'KeyA'); const lf = await nd();
+  await kd('s', 'KeyS'); const dn = await nd();
+  await kd('d', 'KeyD'); const rt = await nd();
+  await kd('w', 'KeyZ'); const stray = await nd(); // 'w' spostata di posto: non deve muovere
+  check(up.y === -1 && lf.x === -1 && dn.y === 1 && rt.x === 1 && stray.x === 1 && stray.y === 0,
+    'tastiera AZERTY: WASD per posizione del tasto (ZQSD), lettera spostata ignorata');
+  await page.click('#pause-btn');
+  await page.keyboard.press('Space');
+  check(await page.evaluate(() => !Game.paused), 'Spazio dopo il pulsante pausa riprende il gioco (non si ri-mette in pausa)');
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  check(await page.evaluate(() => Game.paused), 'perdendo il focus della finestra il gioco va in pausa');
+  await page.evaluate(() => Game.togglePause());
+  await page.evaluate(() => {
+    window.__pad = { connected: true, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+    navigator.getGamepads = () => [window.__pad];
+    Game.player.nextDir = { x: 0, y: 0 };
+    window.__pad.buttons[14].pressed = true;
+  });
+  await page.waitForTimeout(150);
+  check((await nd()).x === -1, 'gamepad: croce direzionale sinistra cambia direzione');
+  await page.evaluate(() => { window.__pad.buttons[14].pressed = false; window.__pad.buttons[9].pressed = true; });
+  await page.waitForTimeout(150);
+  check(await page.evaluate(() => Game.paused), 'gamepad: Start mette in pausa');
+  // 6. Sensazione di gioco: scossa dolce, scaletta di note, comando che scade
+  const feel = await page.evaluate(() => {
+    const C = GfxEngine.camera;
+    C.shake(8, 0.3); // anche una richiesta forte viene limitata
+    let maxAmp = 0, maxStep = 0, px = 0, py = 0;
+    for (let i = 0; i < 20; i++) { C.update(1 / 60, null, 64); maxAmp = Math.max(maxAmp, Math.abs(C.shakeX), Math.abs(C.shakeY));
+      if (i) maxStep = Math.max(maxStep, Math.abs(C.shakeX - px), Math.abs(C.shakeY - py)); px = C.shakeX; py = C.shakeY; }
+    Profile.data.diff = 'facile'; Game.start('BLUEY', 1); Game.pauseTimer = 0;
+    // stelline di fila: la nota sale; dopo una pausa riparte dalla prima
+    const dot = () => { const it = Game.items.find(i => i.type === 'dot'); Game.player.x = Game.player.tx = it.x; Game.player.y = Game.player.ty = it.y; Game.update(); };
+    dot(); dot(); dot(); const streak = Game.dotStreak;
+    Game.time += 2; dot(); const afterPause = Game.dotStreak;
+    // un comando vecchio non deve far girare il giocatore a sorpresa
+    Game.requestDirection({ x: 1, y: 0 });
+    for (let i = 0; i < 90; i++) Game.updatePlayer(1 / 60);
+    const nd = Game.player.nextDir;
+    Game.showMenu();
+    return { maxAmp, maxStep, streak, afterPause, ndGone: nd.x === 0 && nd.y === 0 };
+  });
+  check(feel.maxAmp <= 4.01 && feel.maxStep < 3, `scossa dolce: massimo ${feel.maxAmp.toFixed(1)} px, salto tra fotogrammi ${feel.maxStep.toFixed(1)} px`);
+  check(feel.streak >= 2 && feel.afterPause === 0, `stelline di fila: scaletta di note (${feel.streak}), riparte dopo la pausa (${feel.afterPause})`);
+  check(feel.ndGone, 'il comando di direzione scade dopo circa 1 secondo');
+  // Audio: uscita unica con limitatore, muto che resta, mini-giochi collegati allo stesso muto
+  const aud = await page.evaluate(() => {
+    const r = {};
+    r.esposto = window.AudioSys === AudioSys;
+    AudioSys.init();
+    const out = AudioSys.out();
+    r.master = !!out && out.gain.value <= 0.8;
+    r.stessaUscita = AudioSys.out() === out;
+    // ogni nodo creato dopo questo punto deve finire nell'uscita unica, mai direttamente alle casse
+    const dest = AudioSys.ctx.destination;
+    let diretti = 0;
+    const orig = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (t, ...a) { if (t === dest) diretti++; return orig.call(this, t, ...a); };
+    ['POP', 'POWER', 'TAG', 'BONUS', 'WIN', 'LOSE', 'UNLOCK'].forEach(t => AudioSys.sfx(t));
+    MiniGames.Sfx.pop(); MiniGames.Sfx.honk();
+    r.sfxMiniStessoCtx = MiniGames.Sfx.ctx === null;
+    AudioNode.prototype.connect = orig;
+    r.diretti = diretti;
+    AudioSys.isOn = true; AudioSys.toggle();
+    r.muto = localStorage.getItem('bluey_audio_muted');
+    r.mutoLabel = document.getElementById('vol-el').innerText;
+    AudioSys.isOn = true; AudioSys.loadMute();
+    r.ricaricato = AudioSys.isOn;
+    AudioSys.toggle();
+    r.riacceso = AudioSys.isOn && localStorage.getItem('bluey_audio_muted') === '0';
+    return r;
+  });
+  check(aud.esposto && aud.master && aud.stessaUscita && aud.diretti === 0 && aud.sfxMiniStessoCtx, `audio: uscita unica con volume generale e limitatore (collegamenti diretti alle casse: ${aud.diretti}; mini-giochi sullo stesso audio: ${aud.sfxMiniStessoCtx})`);
+  check(aud.muto === '1' && aud.mutoLabel === 'OFF' && aud.ricaricato === false && aud.riacceso, 'audio: il muto viene salvato e ripristinato');
+
+  // 14. Salvataggio dei progressi: dati rovinati, vecchi, localStorage assente, più schede
+  const sv = await page.evaluate(() => {
+    const K = Profile.key, out = {};
+    const reload = raw => { Object.assign(Profile.data, { unlocked: 1, stars: {}, totalDots: 0, costume: 'none', char: 'BINGO', diff: 'facile', finished: false });
+      localStorage.removeItem(K + '_rovinato'); if (raw === null) localStorage.removeItem(K); else localStorage.setItem(K, raw); Profile.load(); return JSON.stringify(Profile.data); };
+    // numeri scritti come testo non azzerano i progressi
+    reload(JSON.stringify({ unlocked: '5', totalDots: '120', stars: { 1: '3', 2: 2 }, char: 'BLUEY', diff: 'normale', costume: 'party' }));
+    out.strings = Profile.data.unlocked === 5 && Profile.data.totalDots === 120 && Profile.data.stars[1] === 3 && Profile.data.costume === 'party';
+    // valori fuori limite / null / testo non JSON: nessun errore, dati sani
+    reload('null'); out.nullOk = Profile.data.unlocked === 1;
+    reload('{"unlocked":-5,"totalDots":-9,"stars":{"1":99},"diff":"xx","costume":"crown"}');
+    out.clamp = Profile.data.unlocked === 1 && Profile.data.totalDots === 0 && Profile.data.stars[1] === 3 && Profile.data.diff === 'facile' && Profile.data.costume === 'none';
+    // dati rovinati: copia di riserva conservata
+    reload('{rovinato'); out.backup = localStorage.getItem(K + '_rovinato') === '{rovinato' && Profile.data.unlocked === 1;
+    // altra scheda: unione senza perdere stelline
+    reload(null);
+    Profile.data.unlocked = 3; Profile.data.totalDots = 50; Profile.data.stars = { 1: 2 };
+    Profile.mergeFrom(JSON.stringify({ unlocked: 5, totalDots: 40, stars: { 1: 3, 4: 1 }, finished: true }));
+    out.merge = Profile.data.unlocked === 5 && Profile.data.totalDots === 50 && Profile.data.stars[1] === 3 && Profile.data.stars[4] === 1 && Profile.data.finished === true;
+    Profile.mergeFrom('rovinato'); out.mergeBad = Profile.data.unlocked === 5;
+    return out;
+  });
+  check(sv.strings && sv.nullOk && sv.clamp && sv.backup && sv.merge && sv.mergeBad,
+    `salvataggio: validazione, dati rovinati con copia di riserva, unione schede ${JSON.stringify(sv)}`);
+
+  // localStorage non disponibile (modalità privata): il gioco parte e salva senza errori
+  const priv = await browser.newPage();
+  const privErrors = [];
+  priv.on('pageerror', e => privErrors.push(e.message));
+  await priv.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('SecurityError'); } }); });
+  await priv.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+  await priv.waitForTimeout(300);
+  const privOk = await priv.evaluate(() => { Profile.load(); Profile.data.totalDots = 7; Profile.save(); Game.loadBestScore(); Game.start('BLUEY', 1); Game.completeLevel(); Game.showMenu(); return Profile.data.totalDots === 7; });
+  check(privOk && privErrors.length === 0, `senza localStorage il gioco funziona senza errori${privErrors.length ? ': ' + privErrors.join('|') : ''}`);
+  await priv.close();
+
+  // due schede aperte insieme: l'evento "storage" unisce i progressi
+  const ctx2 = await browser.newContext();
+  const pa = await ctx2.newPage(), pb = await ctx2.newPage();
+  const url = 'file://' + path.resolve(__dirname, '..', 'index.html');
+  await pa.goto(url); await pb.goto(url);
+  await pa.evaluate(() => { localStorage.clear(); Profile.data.unlocked = 4; Profile.data.stars = { 1: 3, 2: 3, 3: 3 }; Profile.data.totalDots = 200; });
+  await pb.evaluate(() => { Profile.data.unlocked = 2; Profile.data.stars = { 1: 1 }; Profile.data.totalDots = 10; });
+  await pa.evaluate(() => Profile.save());
+  await pb.waitForTimeout(300);
+  await pb.evaluate(() => Profile.save()); // la scheda B salva dopo: non deve cancellare il lavoro di A
+  const stored = await pa.evaluate(() => JSON.parse(localStorage.getItem(Profile.key)));
+  check(stored.unlocked === 4 && stored.totalDots === 200 && stored.stars[3] === 3 && stored.stars[1] === 3,
+    `due schede: la scheda vecchia non cancella i progressi dell'altra (livello ${stored.unlocked}, ${stored.totalDots} stelline)`);
+  await ctx2.close();
+  // 6. Su tablet/telefono le frecce del labirinto non devono coprire un mini-gioco
+  const dpad = await page.evaluate(() => {
+    document.body.classList.add('touch', 'playing'); // come su un dispositivo tattile in partita
+    const d = () => getComputedStyle(document.getElementById('dpad')).display;
+    const before = d();
+    MiniGames.open('bins', { autoStart: true });
+    const during = d();
+    MiniGames.close(true);
+    const after = d();
+    document.body.classList.remove('touch', 'playing');
+    return { before, during, after };
+  });
+  check(dpad.before === 'grid' && dpad.during === 'none' && dpad.after === 'grid',
+    `frecce tattili nascoste durante il mini-gioco e di nuovo visibili dopo (${dpad.before}/${dpad.during}/${dpad.after})`);
+  // Prestazioni: la tela ha meno pixel del mondo (1900x1300) ma il disegno la riempie tutta e si vede lo stesso quadro
+  const perf = await page.evaluate(() => {
+    window.requestAnimationFrame = () => 1;
+    Game.start('BLUEY', 1); Game.pauseTimer = 0;
+    let now = 1000; Game.loop(now);
+    for (let i = 0; i < 30; i++) { now += 16.67; Game.loop(now); }
+    const c = document.getElementById('gameCanvas'), cx = c.getContext('2d');
+    const px = (x, y) => cx.getImageData(x, y, 1, 1).data[3];
+    const r = { w: c.width, h: c.height, ratio: c.width / c.height,
+      corners: [px(12, 12), px(c.width - 13, 12), px(12, c.height - 13), px(c.width - 13, c.height - 13), px(c.width >> 1, c.height >> 1)] };
+    Game.showMenu();
+    return r;
+  });
+  check(perf.w < 1900 && Math.abs(perf.ratio - 1900 / 1300) < 0.01 && perf.corners.every(a => a === 255),
+    `tela alleggerita ${perf.w}x${perf.h} (stesse proporzioni del mondo) e riempita fino agli angoli [${perf.corners}]`);
+  // Bottoni abbastanza grandi per un dito su tablet (la finestra di gioco e' ridotta da --k) e frecce nascoste sulle schede
+  for (const [w, h] of [[768, 1024], [1024, 768]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const tp = await ctx.newPage();
+    await tp.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
+    await tp.evaluate(() => { localStorage.clear(); });
+    await tp.reload();
+    await tp.waitForTimeout(300);
+    const small = await tp.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const bad = [];
+      const scan = name => document.querySelectorAll('button').forEach(e => {
+        const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+        if (!r.width || cs.visibility === 'hidden' || e.closest('.hidden') || e.disabled) return;
+        if (r.width < 40 || r.height < 40) bad.push(`${name}:${(e.innerText || e.id || e.ariaLabel).trim().slice(0, 12)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+      });
+      Profile.data.unlocked = 13; Profile.save(); Menu.refresh();
+      await wait(500); scan('menu');
+      Game.start('BLUEY', 3); await wait(500); scan('gioco');
+      Game.togglePause(); await wait(500); scan('pausa'); Game.togglePause();
+      Game.completeLevel(); await wait(500); scan('livello');
+      const dpadHidden = getComputedStyle(document.getElementById('dpad')).display === 'none';
+      Game.showMenu();
+      return { bad, dpadHidden };
+    });
+    check(small.bad.length === 0, `${w}x${h}: bottoni toccabili almeno 40px${small.bad.length ? ' (piccoli: ' + small.bad.join(', ') + ')' : ''}`);
+    check(small.dpadHidden, `${w}x${h}: schede livello senza frecce`);
+    await ctx.close();
+  }
 
   check(errors.length === 0, `nessun errore nella console${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await browser.close();

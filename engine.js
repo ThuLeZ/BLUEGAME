@@ -126,9 +126,12 @@
             }
             if (this.shakeTime > 0) {
                 this.shakeTime -= dt;
-                const amp = this.shakeIntensity * clamp(this.shakeTime * 4, 0, 1);
-                this.shakeX = (Math.random() - 0.5) * 2 * amp;
-                this.shakeY = (Math.random() - 0.5) * 2 * amp;
+                // Scossa dolce per un bambino piccolo: ondina lenta (circa 4 oscillazioni al secondo,
+                // niente tremolio a ogni fotogramma) e al massimo 4 pixel.
+                const amp = Math.min(this.shakeIntensity, 4) * clamp(this.shakeTime * 4, 0, 1);
+                this.shakePhase = (this.shakePhase || 0) + dt * 25;
+                this.shakeX = Math.sin(this.shakePhase) * amp;
+                this.shakeY = Math.cos(this.shakePhase * 0.8) * amp * 0.6;
                 if (this.shakeTime <= 0) {
                     this.shakeIntensity = 0;
                     this.shakeX = 0;
@@ -1025,8 +1028,11 @@
                 TerrainBaker.bake(state.map, this.tileSize);
             }
 
-            const w = ctx.canvas.width;
-            const h = ctx.canvas.height;
+            // Si disegna sempre nelle misure del mondo (w x h); la scheda può avere meno pixel (tablet lenti).
+            const w = this.worldW;
+            const h = this.worldH;
+            const res = ctx.canvas.width / w;
+            ctx.setTransform(res, 0, 0, res, 0, 0);
             const ts = this.tileSize;
             const s = ts / 100;
             const cols = state.map[0].length;
