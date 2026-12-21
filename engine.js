@@ -623,9 +623,12 @@
             ctx.restore();
         },
 
-        drawPavlova(ctx, x, y, time, ts) {
+        // Cibo bonus: illustrazione dipinta se c'e' (food.art), altrimenti un piatto con l'icona.
+        // I cibi rari hanno un alone dorato che pulsa, cosi' si capisce che valgono di piu'.
+        drawFood(ctx, x, y, time, ts, food) {
             const s = ts / 100;
-            const img = AssetStore.get('pavlova');
+            const f = food || { art: 'pavlova', rarity: 'non comune', icon: '🍰' };
+            const img = AssetStore.get(f.art);
             const bob = Math.sin(time * 5) * 4.5 * s;
 
             ctx.save();
@@ -634,13 +637,39 @@
             ctx.ellipse(x, y + 26 * s, 32 * s, 11 * s, 0, 0, Math.PI * 2);
             ctx.fill();
 
+            if (f.rarity === 'raro' || f.rarity === 'non comune') {
+                const k = f.rarity === 'raro' ? 1 : 0.55;
+                const pulse = 0.5 + 0.5 * Math.sin(time * 5);
+                const g = ctx.createRadialGradient(x, y + bob, 6 * s, x, y + bob, 62 * s);
+                g.addColorStop(0, `rgba(255, 224, 102, ${(0.55 * k + 0.2 * pulse * k).toFixed(3)})`);
+                g.addColorStop(1, 'rgba(255, 224, 102, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(x, y + bob, 62 * s, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
             ctx.translate(x, y + bob);
+            const sz = 92 * s * (1 + Math.sin(time * 6) * 0.04);
             if (img && img.complete && img.naturalWidth > 0) {
-                const sz = 92 * s * (1 + Math.sin(time * 6) * 0.04);
-                ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
+                ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz * img.naturalHeight / img.naturalWidth);
+            } else {
+                // segnaposto finche' non c'e' l'illustrazione: piatto crema con l'icona del cibo
+                ctx.fillStyle = '#FFF6E0';
+                ctx.strokeStyle = '#C9A66B';
+                ctx.lineWidth = 3 * s;
+                ctx.beginPath();
+                ctx.arc(0, 0, sz * 0.42, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.font = `${Math.round(sz * 0.5)}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(f.icon || '🍰', 0, 3 * s);
             }
             ctx.restore();
-        }
+        },
+        drawPavlova(ctx, x, y, time, ts) { this.drawFood(ctx, x, y, time, ts, null); }
     };
 
     // --- 7. PARTICLES, POPUPS & LIGHTING FX ---
@@ -1168,7 +1197,7 @@
                 const by = state.bonus.y * ts + ts / 2;
                 queue.push({
                     sortY: state.bonus.y * ts + ts * 0.62,
-                    draw: () => ItemRenderer.drawPavlova(ctx, bx, by, state.time, ts)
+                    draw: () => ItemRenderer.drawFood(ctx, bx, by, state.time, ts, state.bonus.food)
                 });
             }
 
