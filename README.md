@@ -7,7 +7,7 @@ Apri [`index.html`](index.html) in un browser moderno (nessuna installazione). F
 
 - **Muoversi**: frecce o **W A S D**; su schermo touch scorri con il dito o usa le frecce a schermo.
 - **Pausa**: tasto **P**, **Esc** o il pulsante ⏸. Il gioco si mette in pausa da solo se esci dalla scheda.
-- **Obiettivo**: raccogli tutte le **stelline** del labirinto. Gli **Xilofoni Magici** (negli angoli) fanno scappare Papà Bandit e Mamma Chilli: toccali per mandarli a casa. La **Mega Pavlova** dà punti extra.
+- **Obiettivo**: raccogli tutte le **stelline** del labirinto. Gli **Xilofoni Magici** (negli angoli) fanno scappare Papà Bandit e Mamma Chilli: toccali per mandarli a casa. Due volte a livello compare un **cibo bonus** al centro: più è raro, più punti vale (edamame 100, pane di fata 150, pavlova 200, lamington 300, torta anatra 500). I cibi rari restano meno tempo e hanno un alone dorato. Finché non ci sono le illustrazioni dipinte, ogni cibo ha un piatto con la sua icona.
 
 ## Cosa c'è nel gioco
 - **12 livelli** in 4 mondi (giorno, tramonto, notte di lucciole con lanterna, primavera) e 12 labirinti diversi (uno per livello); dopo il livello 12 si continua senza fine. Stelle per livello (3 = nessun cuore perso), cuore in regalo a fine livello, scelta dei livelli sbloccati.

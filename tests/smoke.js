@@ -141,6 +141,28 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
     `ballo: passaggio ballo -> statua graduale (dopo 1 passo ${danceSm.s1.toFixed(2)}, poi ${danceSm.sEnd.toFixed(2)}), disegno senza errori ${danceSm.err || ''}`);
   await page.evaluate(() => MiniGames.close(true));
 
+  // Cibi bonus: piu' sono rari, piu' valgono; ogni cibo da' i suoi punti
+  const food = await page.evaluate(() => {
+    const order = ['comune', 'non comune', 'raro'];
+    const byRar = FOODS.map(f => [order.indexOf(f.rarity), f.pts, f.weight]);
+    const sorted = byRar.every((v, i) => i === 0 || v[1] >= byRar[i - 1][1]);
+    const rarerLessLikely = ['comune', 'non comune', 'raro'].map(r => FOODS.filter(f => f.rarity === r).reduce((n, f) => n + f.weight / FOODS.filter(g => g.rarity === r).length, 0));
+    const seen = new Set(); for (let i = 0; i < 400; i++) seen.add(pickFood(i / 400).id);
+    const gains = {};
+    FOODS.forEach(f => {
+      Profile.data.diff = 'facile'; Game.start('BINGO', 1); Game.pauseTimer = 0; Game.invuln = 99;
+      Game.bonus = { active: true, x: 9, y: 8, timer: 5, food: f };
+      Game.player.x = Game.player.tx = 9; Game.player.y = Game.player.ty = 8;
+      const s0 = Game.score; Game.update();
+      gains[f.id] = Game.score - s0;
+    });
+    Game.showMenu();
+    return { n: FOODS.length, sorted, rarerLessLikely, seen: seen.size, gains, pts: Object.fromEntries(FOODS.map(f => [f.id, f.pts])) };
+  });
+  check(food.n >= 5 && food.sorted && food.rarerLessLikely[0] > food.rarerLessLikely[2] && food.seen === food.n &&
+    Object.keys(food.gains).every(id => food.gains[id] >= food.pts[id]),
+    `cibi bonus: ${food.n} cibi, punti crescenti con la rarita' (${Object.entries(food.pts).map(([k, v]) => k + ' ' + v).join(', ')}), il raro e' il meno frequente, ognuno da' i suoi punti`);
+
   // Campagna: ogni livello 1-12 ha un labirinto diverso
   const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
   check(distinct >= 12, `12 labirinti diversi per i 12 livelli (${distinct})`);
