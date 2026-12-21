@@ -481,7 +481,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
       for (let s = 0; s + N <= d.length; s += N * 2) { for (let i = 0; i < N; i++) { re[i] = d[s + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); im[i] = 0; } fft(); for (let k = 1; k < N / 2; k++) { const e = re[k] * re[k] + im[k] * im[k]; tot += e; if (k >= k4) hi += e; } }
       return hi / (tot || 1);
     };
-    const render = async (secs, fill) => {
+    const render = async (secs, fill, bpm) => {
       const oc = new OfflineAudioContext(2, Math.ceil((secs + 1.5) * SR), SR);
       const o = Object.create(AudioSys); o.ctx = oc; o._c = {}; o.master = null; o.isOn = true;
       fill(o, o.out());
@@ -490,9 +490,22 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
       for (let i = 0; i < d.length; i++) { if (!isFinite(d[i])) { nan++; continue; } peak = Math.max(peak, Math.abs(d[i])); sum += d[i] * d[i]; }
       const w = Math.floor(SR * 0.1); let run = 0, maxRun = 0;
       for (let s = 0; s + w <= Math.floor(secs * SR); s += w) { let e = 0; for (let i = 0; i < w; i++) e += d[s + i] * d[s + i]; if (Math.sqrt(e / w) < 1e-4) { run++; maxRun = Math.max(maxRun, run); } else run = 0; }
-      return { peak, nan, rms: Math.sqrt(sum / d.length), hi: fftHi(d), sil: maxRun * 0.1 };
+      // attacchi (grancassa, rullante, shaker, ukulele): energia a finestre da 5 ms, salto > 5 dB, almeno 70 ms tra due attacchi; si contano le battute intere dalla terza in poi
+      let med = null, min = null;
+      if (bpm) {
+        const bar = 240 / bpm, w5 = Math.floor(SR * 0.005), counts = [];
+        for (let k = 2; (k + 1) * bar <= secs - 0.5; k++) {
+          const a = Math.floor((0.05 + k * bar) * SR), z = Math.floor((0.05 + (k + 1) * bar) * SR), env = [];
+          for (let s = a; s + w5 <= z; s += w5) { let e = 0; for (let i = 0; i < w5; i++) e += d[s + i] * d[s + i]; env.push(Math.sqrt(e / w5) + 1e-5); }
+          let c = 0, last = -99;
+          for (let i = 4; i < env.length; i++) if (env[i] > Math.max(env[i - 2], env[i - 3], env[i - 4]) * 1.8 && env[i] > 0.004 && i - last >= 14) { c++; last = i; }
+          counts.push(c);
+        }
+        counts.sort((x, y) => x - y); med = counts[counts.length >> 1]; min = counts[0];
+      }
+      return { peak, nan, rms: Math.sqrt(sum / Math.floor(secs * SR)), hi: fftHi(d), sil: maxRun * 0.1, med, min };
     };
-    for (const n of Object.keys(AudioSys.songs)) out.push(Object.assign({ n, tipo: 'brano' }, await render(24, (o, dest) => o.renderSong(AudioSys.songs[n], 24, 0.05, dest))));
+    for (const n of Object.keys(AudioSys.songs)) out.push(Object.assign({ n, tipo: 'brano' }, await render(24, (o, dest) => o.renderSong(AudioSys.songs[n], 24, 0.05, dest), AudioSys.songs[n].bpm)));
     for (const n of ['POP', 'POWER', 'TAG', 'BONUS', 'WIN', 'LOSE', 'UNLOCK', 'M_POP', 'M_BOING', 'M_GIGGLE', 'M_STAR', 'M_HONK', 'M_WIN'])
       out.push(Object.assign({ n, tipo: 'effetto' }, await render(2.5, (o, dest) => o._sfx(n, 3, 0.05, dest))));
     BaseAudioContext.prototype.createOscillator = orig;
@@ -503,6 +516,16 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(qa.out.every(x => x.nan === 0 && x.peak < 0.95 && x.peak > 0.01), `audio (resa offline): nessun NaN, picco dopo il limitatore brani ${f3(Math.max(...songsQ.map(x => x.peak)))} / effetti ${f3(Math.max(...sfxQ.map(x => x.peak)))} (< 0.95)`);
   check(songsQ.every(x => x.hi < 0.1 && x.sil <= 2 && x.rms > 0.005) && sfxQ.every(x => x.hi < 0.1),
     `audio (resa offline): energia sopra 4 kHz al massimo ${f3(Math.max(...qa.out.map(x => x.hi)))} (< 0.1), silenzio più lungo nei brani ${Math.max(...songsQ.map(x => x.sil)).toFixed(1)} s (<= 2 s)`);
+  // Musica più vivace: volume medio (RMS) di almeno +3 dB rispetto ai brani di origin/main (misurati con lo stesso metodo: 24 s, 22050 Hz, canale sinistro) e battute ritmate
+  const RMS_PRIMA = { day: 0.02164, sunset: 0.01875, night: 0.01164, spring: 0.02674, dance: 0.02635, unicorse: 0.02645, floss: 0.02252, bins: 0.03275 };
+  const guadagni = songsQ.map(x => 20 * Math.log10(x.rms / RMS_PRIMA[x.n]));
+  check(songsQ.length === 8 && guadagni.every(g => g >= 3) && songsQ.every(x => x.peak < 0.85),
+    `musica: RMS dei brani almeno +3 dB rispetto a prima (da +${Math.min(...guadagni).toFixed(1)} a +${Math.max(...guadagni).toFixed(1)} dB), picco massimo ${f3(Math.max(...songsQ.map(x => x.peak)))} (< 0.85)`);
+  check(songsQ.every(x => x.med >= 8 && x.min >= 6),
+    `musica: groove con almeno 8 attacchi per battuta in 4/4 (mediana per brano: ${songsQ.map(x => x.n + ' ' + x.med).join(', ')})`);
+  const bpmQ = await page.evaluate(() => Object.fromEntries(Object.entries(AudioSys.songs).map(([n, sg]) => [n, sg.bpm])));
+  check(bpmQ.day >= 121 && bpmQ.sunset >= 104 && bpmQ.spring >= 136 && bpmQ.night > 80,
+    `musica: tempo più vivace dei mondi diurni (giorno ${bpmQ.day}, tramonto ${bpmQ.sunset}, primavera ${bpmQ.spring}; prima 112/96/126) e notte con più pulsazione (${bpmQ.night}, prima 80)`);
   check(!qa.tipi.includes('square') && !qa.tipi.includes('sawtooth'), `audio: nessuna onda quadra o a dente di sega (forme usate: ${qa.tipi.join(', ')})`);
   // Riproduzione dal vivo: pianificazione sul clock audio, stop senza note appese, muto, scheda in background, mini-giochi
   const live = await page.evaluate(async () => {
