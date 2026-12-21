@@ -458,6 +458,50 @@
         ctx.restore();
     }
 
+    // --- RIG DA CARTONE: lo sprite e' tagliato in fette e le gambe in due meta' ---
+    // Il corpo ondeggia con "ritardo" (la testa segue il corpo), le due gambe si alzano e oscillano a turno:
+    // il personaggio cammina davvero invece di scivolare. pose: { t (s), move 0..1, lean 0..1, beat 0..1 }
+    const RIG = { N: 14, legTop: 0.72, feet: 0.94 };
+    function rigOffsets(pose, hf) {
+        const move = pose.move || 0, t = pose.t || 0, beat = pose.beat || 0;
+        const phase = t * 9.5;
+        const lagged = Math.sin(phase - hf * 1.15) * 0.022 * move + Math.sin(t * 3.1 - hf * 0.9) * 0.007 * (1 - move);
+        const groove = Math.sin(t * 7.2 - hf * 1.3) * 0.03 * beat;
+        return (lagged + groove + (pose.lean || 0) * 0.05 * move) * Math.pow(hf, 1.4);
+    }
+    function drawRigged(ctx, img, left, top, dw, dh, pose) {
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        const move = pose.move || 0, t = pose.t || 0;
+        const phase = t * 9.5;
+        const N = RIG.N, legTop = RIG.legTop;
+        const bodyEnd = legTop;
+        // corpo: fette orizzontali con sfasamento crescente verso la testa
+        const nBody = Math.max(4, Math.round(N * bodyEnd));
+        for (let i = 0; i < nBody; i++) {
+            const f0 = (i / nBody) * bodyEnd, f1 = ((i + 1) / nBody) * bodyEnd;
+            const hf = Math.max(0, Math.min(1, (RIG.feet - (f0 + f1) / 2) / RIG.feet));
+            const ox = rigOffsets(pose, hf) * dw;
+            ctx.drawImage(img, 0, f0 * ih, iw, (f1 - f0) * ih + 1, left + ox, top + f0 * dh, dw, (f1 - f0) * dh + 1);
+        }
+        // gambe: due meta' che si alzano e oscillano a turno
+        const nLeg = 5, legH = 1 - legTop;
+        for (let side = 0; side < 2; side++) {
+            const sx0 = side * 0.5 - (side ? 0.012 : 0), sx1 = side * 0.5 + 0.5 + (side ? 0 : 0.012);
+            for (let i = 0; i < nLeg; i++) {
+                const f0 = legTop + (i / nLeg) * legH, f1 = legTop + ((i + 1) / nLeg) * legH;
+                const w = Math.pow(Math.max(0, ((f0 + f1) / 2 - legTop) / legH), 0.8);
+                const ph = phase + side * Math.PI;
+                const lift = Math.max(0, Math.sin(ph)) * 0.06 * dh * move * w;
+                const swing = Math.cos(ph) * 0.045 * dw * move * w;
+                const hip = rigOffsets(pose, Math.max(0, (RIG.feet - f0) / RIG.feet)) * dw;
+                ctx.drawImage(img, sx0 * iw, f0 * ih, (sx1 - sx0) * iw, (f1 - f0) * ih + 1,
+                    left + sx0 * dw + swing + hip, top + f0 * dh - lift, (sx1 - sx0) * dw, (f1 - f0) * dh + 1);
+            }
+        }
+        // spostamento della testa (per far seguire accessori e costumi)
+        return { x: rigOffsets(pose, 0.95) * dw, y: 0 };
+    }
+
     const CharacterRenderer = {
         // Used by BOTH gameplay canvas AND menu preview portraits (#preview-bluey, #preview-bingo, etc.)
         drawHeeler(ctx, type, time, opts = {}) {
@@ -504,11 +548,13 @@
             if (isEaten) ctx.globalAlpha = 0.45;
             else if (opts.flashing && Math.floor(time * 10) % 2 === 0) ctx.filter = 'brightness(1.38) contrast(0.9)';
 
+            let headOff = { x: 0, y: 0 };
             if (img && img.complete && img.naturalWidth > 0) {
                 // Processed 320x320 sprites have feet at y = 0.94 * H
                 const drawW = charH;
                 const drawH = charH;
-                ctx.drawImage(img, -drawW / 2, -drawH * 0.94, drawW, drawH);
+                const pose = { t: time, move: mv, lean: 0.6 };
+                headOff = drawRigged(ctx, img, -drawW / 2, -drawH * 0.94, drawW, drawH, pose);
             } else {
                 const pal = Palette[type] || Palette.Bluey;
                 ctx.fillStyle = pal.main;
@@ -517,6 +563,7 @@
             }
 
             ctx.filter = 'none';
+            ctx.translate(headOff.x, headOff.y);
             drawCostumeOverlay(ctx, opts.costume, charH, meta);
             ctx.restore();
         }
@@ -1233,5 +1280,6 @@
         }
     };
 
+    GfxEngine.drawRigged = drawRigged;
     global.GfxEngine = GfxEngine;
 })(typeof window !== 'undefined' ? window : globalThis);

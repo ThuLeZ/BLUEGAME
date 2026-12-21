@@ -114,6 +114,33 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   check(smooth.turn1 < 1 && smooth.turn1 > -1 && smooth.tunnelX === 18 && smooth.restored,
     `il giro e' graduale (${smooth.turn1.toFixed(2)}), il tunnel non e' attraversato in dissolvenza, la posizione vera resta intatta`);
 
+  // Mini-giochi: passo articolato (gambe a turno) e ballo continuo senza scatti
+  const rigT = await page.evaluate(() => {
+    const img = new Image(); img.src = (window.BLUEY_ASSETS || {}).bluey;
+    return new Promise(res => img.onload = () => {
+      const snap = (t, move) => { const c = document.createElement('canvas'); c.width = c.height = 200; const x = c.getContext('2d');
+        const o = GfxEngine.drawRigged(x, img, 20, 10, 160, 160, { t, move }); return { d: x.getImageData(0, 0, 200, 200).data, o }; };
+      const diff = (a, b) => { let n = 0; for (let i = 3; i < a.length; i += 4) if (Math.abs(a[i - 3] - b[i - 3]) > 24) n++; return n; };
+      const a = snap(0.1, 1), b = snap(0.1 + Math.PI / 9.5, 1), idle1 = snap(0.1, 0), idle2 = snap(0.1, 0);
+      res({ walk: diff(a.d, b.d), idle: diff(idle1.d, idle2.d), off: typeof a.o.x === 'number' });
+    });
+  });
+  check(rigT.walk > 150 && rigT.idle === 0 && rigT.off, `passo articolato: tra due fasi del passo cambiano ${rigT.walk} pixel, da fermo nessuno`);
+  const danceSm = await page.evaluate(() => {
+    MiniGames.open('dance', {}); MiniGames.startActive();
+    const g = MiniGames.instance; g.light = 'green'; g.phaseTimer = 99;
+    for (let i = 0; i < 240; i++) g.step(1 / 60, 30);
+    const grooveOn = g.groove;
+    g.light = 'red'; g.step(1 / 60, 30); const s1 = g.statue, g1 = g.groove;
+    for (let i = 0; i < 90; i++) g.step(1 / 60, 30);
+    const ctx = document.createElement('canvas').getContext('2d'); ctx.canvas.width = 1026; ctx.canvas.height = 702;
+    let err = null; try { g.render(ctx); } catch (e) { err = String(e); }
+    return { grooveOn, s1, g1, sEnd: g.statue, gEnd: g.groove, err };
+  });
+  check(danceSm.grooveOn > 0.95 && danceSm.s1 > 0 && danceSm.s1 < 0.3 && danceSm.g1 > 0.9 && danceSm.sEnd > 0.95 && danceSm.gEnd < 0.05 && !danceSm.err,
+    `ballo: passaggio ballo -> statua graduale (dopo 1 passo ${danceSm.s1.toFixed(2)}, poi ${danceSm.sEnd.toFixed(2)}), disegno senza errori ${danceSm.err || ''}`);
+  await page.evaluate(() => MiniGames.close(true));
+
   // Campagna: ogni livello 1-12 ha un labirinto diverso
   const distinct = await page.evaluate(() => new Set(HALF_MAZES.map(h => h.join('|'))).size);
   check(distinct >= 12, `12 labirinti diversi per i 12 livelli (${distinct})`);
@@ -401,6 +428,92 @@ const check = (ok, msg) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${msg}`); if (
   });
   check(aud.esposto && aud.master && aud.stessaUscita && aud.diretti === 0 && aud.sfxMiniStessoCtx, `audio: uscita unica con volume generale e limitatore (collegamenti diretti alle casse: ${aud.diretti}; mini-giochi sullo stesso audio: ${aud.sfxMiniStessoCtx})`);
   check(aud.muto === '1' && aud.mutoLabel === 'OFF' && aud.ricaricato === false && aud.riacceso, 'audio: il muto viene salvato e ripristinato');
+
+  // Audio: brani originali con timbri caldi (ukulele, marimba, basso, shaker), niente onde quadre/dente di sega
+  const mus = await page.evaluate(() => {
+    const r = { bars: true, cicli: {}, tipi: new Set() };
+    Object.entries(AudioSys.songs).forEach(([n, sg]) => {
+      sg.form.forEach(([p]) => {
+        const part = sg.parts[p];
+        if (part.mel.length !== part.prog.length || part.mel.some(b => b.trim().split(/\s+/).length !== 8)) r.bars = false;
+      });
+      r.cicli[n] = AudioSys.compile(sg).seconds;
+    });
+    r.mondi = ['day', 'sunset', 'night', 'spring'].map(n => AudioSys.songs[n].lb + '/' + AudioSys.songs[n].bpm);
+    r.tipi = [];
+    return r;
+  });
+  const cicliMondo = ['day', 'sunset', 'night', 'spring'].map(n => mus.cicli[n]);
+  check(mus.bars, 'musica: ogni battuta ha 8 note da croma e ogni parte ha melodia e accordi della stessa lunghezza');
+  check(cicliMondo.every(c => c >= 24) && new Set(mus.mondi).size === 4,
+    `musica: 4 brani diversi per i 4 mondi, ciclo ${cicliMondo.map(c => c.toFixed(0)).join('/')} s (minimo 24 s)`);
+  const qa = await page.evaluate(async () => {
+    const SR = 22050, out = [], tipi = new Set();
+    const orig = BaseAudioContext.prototype.createOscillator;
+    BaseAudioContext.prototype.createOscillator = function () { const o = orig.call(this); const d = Object.getOwnPropertyDescriptor(OscillatorNode.prototype, 'type'); Object.defineProperty(o, 'type', { set(v) { tipi.add(v); d.set.call(o, v); }, get() { return d.get.call(o); } }); return o; };
+    const fftHi = (d) => {
+      const N = 2048, re = new Float32Array(N), im = new Float32Array(N); let hi = 0, tot = 0;
+      const fft = () => { for (let i = 1, j = 0; i < N; i++) { let bit = N >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+        for (let len = 2; len <= N; len <<= 1) { const a = -2 * Math.PI / len; for (let i = 0; i < N; i += len) for (let k = 0; k < len / 2; k++) { const wr = Math.cos(a * k), wi = Math.sin(a * k), x = i + k, y = x + len / 2; const vr = re[y] * wr - im[y] * wi, vi = re[y] * wi + im[y] * wr; re[y] = re[x] - vr; im[y] = im[x] - vi; re[x] += vr; im[x] += vi; } } };
+      const k4 = Math.floor(4000 / SR * N);
+      for (let s = 0; s + N <= d.length; s += N * 2) { for (let i = 0; i < N; i++) { re[i] = d[s + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)); im[i] = 0; } fft(); for (let k = 1; k < N / 2; k++) { const e = re[k] * re[k] + im[k] * im[k]; tot += e; if (k >= k4) hi += e; } }
+      return hi / (tot || 1);
+    };
+    const render = async (secs, fill) => {
+      const oc = new OfflineAudioContext(2, Math.ceil((secs + 1.5) * SR), SR);
+      const o = Object.create(AudioSys); o.ctx = oc; o._c = {}; o.master = null; o.isOn = true;
+      fill(o, o.out());
+      const d = (await oc.startRendering()).getChannelData(0);
+      let peak = 0, nan = 0, sum = 0;
+      for (let i = 0; i < d.length; i++) { if (!isFinite(d[i])) { nan++; continue; } peak = Math.max(peak, Math.abs(d[i])); sum += d[i] * d[i]; }
+      const w = Math.floor(SR * 0.1); let run = 0, maxRun = 0;
+      for (let s = 0; s + w <= Math.floor(secs * SR); s += w) { let e = 0; for (let i = 0; i < w; i++) e += d[s + i] * d[s + i]; if (Math.sqrt(e / w) < 1e-4) { run++; maxRun = Math.max(maxRun, run); } else run = 0; }
+      return { peak, nan, rms: Math.sqrt(sum / d.length), hi: fftHi(d), sil: maxRun * 0.1 };
+    };
+    for (const n of Object.keys(AudioSys.songs)) out.push(Object.assign({ n, tipo: 'brano' }, await render(24, (o, dest) => o.renderSong(AudioSys.songs[n], 24, 0.05, dest))));
+    for (const n of ['POP', 'POWER', 'TAG', 'BONUS', 'WIN', 'LOSE', 'UNLOCK', 'M_POP', 'M_BOING', 'M_GIGGLE', 'M_STAR', 'M_HONK', 'M_WIN'])
+      out.push(Object.assign({ n, tipo: 'effetto' }, await render(2.5, (o, dest) => o._sfx(n, 3, 0.05, dest))));
+    BaseAudioContext.prototype.createOscillator = orig;
+    return { out, tipi: [...tipi] };
+  });
+  const songsQ = qa.out.filter(x => x.tipo === 'brano'), sfxQ = qa.out.filter(x => x.tipo === 'effetto');
+  const f3 = v => v.toFixed(3);
+  check(qa.out.every(x => x.nan === 0 && x.peak < 0.95 && x.peak > 0.01), `audio (resa offline): nessun NaN, picco dopo il limitatore brani ${f3(Math.max(...songsQ.map(x => x.peak)))} / effetti ${f3(Math.max(...sfxQ.map(x => x.peak)))} (< 0.95)`);
+  check(songsQ.every(x => x.hi < 0.1 && x.sil <= 2 && x.rms > 0.005) && sfxQ.every(x => x.hi < 0.1),
+    `audio (resa offline): energia sopra 4 kHz al massimo ${f3(Math.max(...qa.out.map(x => x.hi)))} (< 0.1), silenzio più lungo nei brani ${Math.max(...songsQ.map(x => x.sil)).toFixed(1)} s (<= 2 s)`);
+  check(!qa.tipi.includes('square') && !qa.tipi.includes('sawtooth'), `audio: nessuna onda quadra o a dente di sega (forme usate: ${qa.tipi.join(', ')})`);
+  // Riproduzione dal vivo: pianificazione sul clock audio, stop senza note appese, muto, scheda in background, mini-giochi
+  const live = await page.evaluate(async () => {
+    const r = {};
+    AudioSys.isOn = true; AudioSys.stop();
+    AudioSys.songIdx = 2; AudioSys.start();
+    await new Promise(res => setTimeout(res, 300));
+    r.parte = AudioSys.isPlaying && AudioSys.songId === 'night' && AudioSys.step > 0 && !!AudioSys.bus;
+    const bus = AudioSys.bus;
+    r.nonRiparte = (AudioSys.start(), AudioSys.bus === bus);   // stesso brano: non ricomincia da capo
+    AudioSys.stop();
+    r.fermo = !AudioSys.isPlaying && AudioSys.bus === null && AudioSys.want === null;
+    AudioSys.isOn = false; AudioSys.start();
+    r.mutoTace = !AudioSys.isPlaying;
+    AudioSys.isOn = true; AudioSys.toggle(); AudioSys.toggle();   // muto e riattivo: riparte il brano richiesto
+    r.riparteDopoMuto = AudioSys.isPlaying;
+    AudioSys.toggle(); r.mutoFerma = !AudioSys.isPlaying && !!AudioSys.want; AudioSys.toggle();
+    AudioSys.pauseHidden(); r.nascostaFerma = !AudioSys.isPlaying; AudioSys.resumeHidden(); r.nascostaRiparte = AudioSys.isPlaying;
+    AudioSys.stop();
+    AudioSys.resumeHidden(); r.dopoStopNiente = !AudioSys.isPlaying;
+    r.mini = {};
+    for (const mg of MiniGames.LIST) {
+      MiniGames.open(mg.id, { autoStart: true, fromCampaign: false });
+      const dentro = AudioSys.isPlaying && AudioSys.songId === mg.id;
+      MiniGames.close(true);
+      r.mini[mg.id] = dentro && !AudioSys.isPlaying && AudioSys.want === null;
+    }
+    return r;
+  });
+  check(live.parte && live.nonRiparte && live.fermo, 'audio: il brano parte col look-ahead, non riparte se è lo stesso, lo stop azzera uscita e richiesta (nessuna nota appesa)');
+  check(live.mutoTace && live.riparteDopoMuto && live.mutoFerma, 'audio: il muto zittisce la musica e riattivandolo riparte quella richiesta');
+  check(live.nascostaFerma && live.nascostaRiparte && live.dopoStopNiente, 'audio: scheda in background ferma la musica e al ritorno riparte solo se serviva');
+  check(Object.values(live.mini).length === 4 && Object.values(live.mini).every(Boolean), 'audio: i 4 mini-giochi hanno la loro musica, che parte all\'apertura e si ferma alla chiusura (' + Object.keys(live.mini).join(', ') + ')');
 
   // 14. Salvataggio dei progressi: dati rovinati, vecchi, localStorage assente, più schede
   const sv = await page.evaluate(() => {

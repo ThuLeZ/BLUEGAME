@@ -101,42 +101,26 @@
             }
             return this.ctx;
         },
+        // Tutti i suoni usano i timbri caldi di AudioSys (marimba, campanelline, ottone smussato)
+        play(name) {
+            if (!this.ensureCtx()) return;
+            try { global.AudioSys.sfx(name); } catch (_) { /* audio non disponibile */ }
+        },
         tone(freq, dur, type = 'triangle', vol = 0.09, endFreq = null) {
-            if (global.AudioSys && global.AudioSys.isOn === false) return;
             const ctx = this.ensureCtx();
-            if (!ctx) return;
+            if (!ctx || !global.AudioSys || !global.AudioSys._glide) return;
             try {
-                const now = ctx.currentTime;
-                const osc = ctx.createOscillator();
-                const g = ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, now);
-                if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), now + dur);
-                g.gain.setValueAtTime(0.001, now);
-                g.gain.linearRampToValueAtTime(vol, now + 0.018);
-                g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-                osc.connect(g);
-                g.connect(global.AudioSys && global.AudioSys.out && global.AudioSys.ctx === ctx ? global.AudioSys.out() : ctx.destination);
-                osc.start(now);
-                osc.stop(now + dur + 0.02);
+                const A = global.AudioSys, t = ctx.currentTime + 0.005, dest = A.out();
+                if (endFreq !== null) A._glide(dest, t, freq, endFreq, dur, vol / 0.09);
+                else A._mar(dest, t, Math.round(69 + 12 * Math.log2(freq / 440)), dur, vol / 0.09);
             } catch (_) { /* audio non disponibile */ }
         },
-        pop() { this.tone(520, 0.11, 'sine', 0.11, 880); },
-        boing() { this.tone(240, 0.19, 'triangle', 0.12, 540); },
-        giggle() {
-            this.tone(420, 0.08, 'sine', 0.08, 300);
-            setTimeout(() => this.tone(480, 0.08, 'sine', 0.08, 320), 75);
-        },
-        star() {
-            [523.3, 659.3, 784].forEach((f, i) => setTimeout(() => this.tone(f, 0.14, 'triangle', 0.08), i * 55));
-        },
-        honk() {
-            this.tone(190, 0.18, 'sawtooth', 0.07, 175);
-            setTimeout(() => this.tone(195, 0.24, 'sawtooth', 0.07, 180), 210);
-        },
-        win() {
-            [523.3, 659.3, 784, 1046.5].forEach((f, i) => setTimeout(() => this.tone(f, 0.22, 'triangle', 0.1), i * 90));
-        }
+        pop() { this.play('M_POP'); },
+        boing() { this.play('M_BOING'); },
+        giggle() { this.play('M_GIGGLE'); },
+        star() { this.play('M_STAR'); },
+        honk() { this.play('M_HONK'); },
+        win() { this.play('M_WIN'); }
     };
 
     // Catalogo ufficiale dei 4 mini-giochi (ordine tra un mondo e l'altro)
@@ -221,7 +205,13 @@
         if (img) {
             const aspect = img.naturalWidth / img.naturalHeight;
             const dw = height * aspect;
-            ctx.drawImage(img, -dw / 2, -height, dw, height);
+            const rig = opts.rig || { t: performance.now() / 1000 + (x % 7) * 0.4, move: 0 }; // anche da fermi: respiro e ondeggio
+            if (rig && global.GfxEngine && GfxEngine.drawRigged) {
+                // sprite "articolato": gambe che camminano e corpo che segue il ritmo (cinematica da cartone)
+                GfxEngine.drawRigged(ctx, img, -dw / 2, -height, dw, height, rig);
+            } else {
+                ctx.drawImage(img, -dw / 2, -height, dw, height);
+            }
         } else {
             // Fallback morbido solo se immagine non ancora caricata
             const colors = {
@@ -590,6 +580,14 @@
         ctx.save();
         ctx.translate(x, y);
         ctx.rotate(rot);
+        // Illustrazione dipinta (stessa mano del gioco) se disponibile; altrimenti il vecchio disegno
+        const art = Assets.get('mg_trash_' + type);
+        if (art) {
+            const sz = r * 3.2;
+            ctx.drawImage(art, -sz / 2, -sz / 2, sz, sz * art.naturalHeight / art.naturalWidth);
+            ctx.restore();
+            return;
+        }
         if (type === 'leaf') {
             ctx.fillStyle = '#55B85B'; ctx.strokeStyle = '#2E7234'; ctx.lineWidth = 3;
             ctx.beginPath(); ctx.ellipse(0, 0, r * 0.9, r * 0.56, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -657,6 +655,9 @@
             redHit: false,
             redTimer: 0,
             dancePulse: 0,
+            groove: 0,
+            statue: 0,
+            pulseS: 0,
             btnPress: 0,
             lastBeat: 0,
             banditTalk: 'Balla!',
@@ -670,13 +671,10 @@
                 this.giggleCd = Math.max(0, this.giggleCd - dt);
                 this.talkTimer = Math.max(0, this.talkTimer - dt);
                 this.disco = this.light === 'green' ? lerp(this.disco, 1, dt * 4) : lerp(this.disco, 0, dt * 3);
-
-                // Ritmo allegro durante il semaforo verde
-                if (this.light === 'green' && this.time - this.lastBeat > 0.42 && totalLeft > 0.2) {
-                    this.lastBeat = this.time;
-                    const notes = [261.6, 329.6, 392.0, 523.3, 392.0, 329.6];
-                    Sfx.tone(notes[Math.floor(this.time * 2.4) % notes.length], 0.14, 'triangle', 0.04);
-                }
+                // fusioni morbide (nessun salto tra ballo e statua)
+                this.groove = lerp(this.groove, this.light === 'green' ? 1 : (this.light === 'yellow' ? 0.35 : 0), 1 - Math.exp(-dt * 4));
+                this.statue = lerp(this.statue, this.light === 'red' ? 1 : 0, 1 - Math.exp(-dt * 8));
+                this.pulseS = lerp(this.pulseS, this.dancePulse, 1 - Math.exp(-dt * 10));
 
                 this.phaseTimer -= dt;
                 if (this.phaseTimer <= 0) {
@@ -787,56 +785,35 @@
                 ctx.fill();
                 ctx.restore();
 
-                // Piedistallo con pulsante iconico MODALITÀ BALLO (dipinto a guazzo)
-                ctx.save();
-                drawShadow(ctx, 118, 566, 56, 12, 0.22);
-                const pedG = ctx.createLinearGradient(72, 430, 164, 560);
-                pedG.addColorStop(0, '#F5F0E3');
-                pedG.addColorStop(1, '#DCD5C6');
-                ctx.fillStyle = pedG; ctx.strokeStyle = '#736B5E'; ctx.lineWidth = 4;
-                rr(ctx, 72, 436, 92, 126, 16); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#5B80A8';
-                rr(ctx, 72, 466, 92, 14, 4); ctx.fill();
-                ctx.fillStyle = 'rgba(255,255,255,0.45)';
-                rr(ctx, 82, 488, 12, 58, 6); ctx.fill();
-                const py = 424 + this.btnPress * 10;
-                const btnG = ctx.createLinearGradient(74, py - 18, 162, py + 18);
-                btnG.addColorStop(0, '#FF7B8E');
-                btnG.addColorStop(1, '#D9435A');
-                ctx.fillStyle = btnG; ctx.strokeStyle = '#822839'; ctx.lineWidth = 3.5;
-                ctx.beginPath(); ctx.ellipse(118, py, 44, 18, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = 'rgba(255,255,255,0.38)';
-                ctx.beginPath(); ctx.ellipse(106, py - 6, 18, 6, -0.15, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#FFFDF5'; ctx.font = '700 13px "Fredoka", sans-serif';
-                ctx.textAlign = 'center'; ctx.fillText('BALLO!', 118, py + 5);
-                ctx.restore();
+                // Pulsante MODALITÀ BALLO: solo se c'e' l'illustrazione dipinta (niente piu' pulsante vettoriale)
+                const btnImg = Assets.get('mg_dance_button');
+                if (btnImg) {
+                    const bw = 150, bh = bw * btnImg.naturalHeight / btnImg.naturalWidth;
+                    drawShadow(ctx, 118, 566, 56, 12, 0.22);
+                    ctx.drawImage(btnImg, 118 - bw / 2, 566 - bh + this.btnPress * 8, bw, bh);
+                }
 
-                // Personaggi danzanti / statue sulle strisce pedonali!
-                const isGreen = this.light === 'green';
-                const wobble = this.giggleCd > 0 ? Math.sin(t * 48) * 0.14 : 0;
-                const hopB = isGreen ? Math.abs(Math.sin(t * 7.8)) * (26 + this.dancePulse * 24) : 0;
-                const hopK = isGreen ? Math.abs(Math.sin(t * 8.6 + 0.8)) * (22 + this.dancePulse * 20) : 0;
-                const rotB = isGreen ? Math.sin(t * 6.5) * 0.14 : (this.light === 'red' ? -0.14 + wobble : 0);
-                const rotK = isGreen ? Math.sin(t * 7.2 + 1) * 0.16 : (this.light === 'red' ? 0.16 + wobble : 0);
-
-                drawCharacter(ctx, 'bluey', 260, 588, 178, {
-                    hop: hopK, rot: rotK,
-                    sx: isGreen ? 1 + Math.sin(t * 14) * 0.05 : 1,
-                    sy: isGreen ? 1 - Math.sin(t * 14) * 0.05 : 1
-                });
-                drawCharacter(ctx, 'bingo', 376, 598, 152, {
-                    hop: hopK * 0.9, rot: -rotK,
-                    flip: false
-                });
-                drawCharacter(ctx, 'chilli', 694, 592, 212, {
-                    hop: hopB * 0.78, rot: -rotB * 0.85,
-                    flip: true
-                });
-                drawCharacter(ctx, 'bandit', 513, 596, 232, {
-                    hop: hopB, rot: rotB,
-                    sx: isGreen ? 1 + this.dancePulse * 0.08 : 1,
-                    sy: isGreen ? 1 - this.dancePulse * 0.06 : 1
-                });
+                // Personaggi danzanti / statue: tutto continuo (nessuno scatto), a tempo con la musica
+                const w = 2 * Math.PI / 0.84;                 // un rimbalzo ogni 0.84 s (due battiti)
+                const gr = this.groove, st = this.statue, pu = this.pulseS;
+                const wob = this.giggleCd > 0 ? Math.sin(t * 20) * 0.05 : 0;
+                const dancer = (key, x, y, h, ph, flip, amp) => {
+                    const c = Math.sin(w * t + ph);
+                    const bounce = (1 - Math.cos(w * t + ph)) / 2;            // 0..1 morbido
+                    const hop = gr * (10 + 12 * amp + pu * 14) * bounce;
+                    const rot = gr * Math.sin(w * t * 0.5 + ph) * 0.07 * (flip ? -1 : 1)
+                        + st * (flip ? 0.12 : -0.12) + wob;
+                    const squash = gr * Math.cos(w * t + ph) * 0.035;      // si schiaccia all'atterraggio, si allunga in salita
+                    drawCharacter(ctx, key, x, y, h, {
+                        hop, rot, flip, sx: 1 + squash, sy: 1 - squash,
+                        rig: { t: t * (w / 9.5), move: gr * 0.85 * (1 - st), beat: gr, lean: 0 }
+                    });
+                };
+                dancer('bluey', 260, 588, 178, 0.8, false, 0.9);
+                dancer('bingo', 376, 598, 152, 1.9, false, 0.8);
+                dancer('chilli', 694, 592, 212, 0.4, true, 0.8);
+                dancer('bandit', 513, 596, 232, 0.0, false, 1.0);
+                const hopB = gr * (10 + 12 + pu * 14) * (1 - Math.cos(w * t)) / 2;
 
                 if (this.talkTimer > 0) {
                     drawSpeechBubble(
@@ -1170,6 +1147,7 @@
                 // Tablet della videochiamata con Nonna! (sotto alla pianta appesa)
                 ctx.save();
                 ctx.translate(0, 68);
+                ctx.translate(50, 148); ctx.scale(1.25, 1.25); ctx.translate(-50, -148); // schermo piu' grande: le nonne si vedono bene
                 rr(ctx, 50, 148, 184, 144, 20);
                 ctx.fillStyle = '#4B5B73'; ctx.strokeStyle = '#FFFBF0'; ctx.lineWidth = 5;
                 ctx.fill(); ctx.stroke();
@@ -1177,20 +1155,28 @@
                 const scrG = ctx.createLinearGradient(0, 160, 0, 274);
                 scrG.addColorStop(0, '#FFF6E0'); scrG.addColorStop(1, '#FCE7BE');
                 ctx.fillStyle = scrG; ctx.fill();
-                // Nonna sorridente morbida
-                ctx.fillStyle = '#E0DCEB'; ctx.strokeStyle = '#8F85A3'; ctx.lineWidth = 2.5;
-                ctx.beginPath(); ctx.arc(142, 206, 33, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#D1A074'; ctx.strokeStyle = '#8A5F3B'; ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(142, 212, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.strokeStyle = '#385782'; ctx.lineWidth = 2.6;
-                ctx.beginPath(); ctx.arc(132, 208, 7.5, 0, Math.PI * 2); ctx.stroke();
-                ctx.beginPath(); ctx.arc(152, 208, 7.5, 0, Math.PI * 2); ctx.stroke();
-                ctx.beginPath(); ctx.arc(142, 223, 7.5, 0.2, Math.PI - 0.2); ctx.stroke();
+                // Le due nonnine in videochiamata: Janet (Bluey) e Rita (Bingo), con gli stessi accessori del ballo
+                ctx.save();
+                rr(ctx, 62, 160, 160, 114, 12); ctx.clip();
+                const callBob = Math.sin(t * 2.4) * 3;
+                drawCharacter(ctx, 'bluey', 108, 246 + callBob, 80, {
+                    shadow: false, rig: { t: t * 0.5, move: 0 },
+                    overlay: (c, h, meta) => drawGrannyOverlay(c, h, meta, {
+                        scarf: '#F7A8C4', stroke: '#B84A74', flower: '#FFFDF5', glasses: '#426FA8'
+                    })
+                });
+                drawCharacter(ctx, 'bingo', 176, 248 - callBob, 74, {
+                    shadow: false, flip: true, rig: { t: t * 0.5 + 1.3, move: 0 },
+                    overlay: (c, h, meta) => drawGrannyOverlay(c, h, meta, {
+                        scarf: '#9ED3F5', stroke: '#3B7EB0', flower: '#FFD84D', glasses: '#C95A2E'
+                    })
+                });
+                ctx.restore();
                 rr(ctx, 76, 238, 132, 26, 13);
                 ctx.fillStyle = '#62B867'; ctx.fill();
                 ctx.fillStyle = '#FFFDF5'; ctx.font = '700 13px "Fredoka", sans-serif';
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('NONNA: FORZA!', 142, 251);
+                ctx.fillText('FORZA NONNE!', 142, 251);
                 ctx.restore();
 
                 // Barra ritmo in alto al centro
@@ -1667,6 +1653,7 @@
             this._showCard('hide');
             this._updateHud();
             Sfx.boing();
+            if (global.AudioSys && global.AudioSys.playMini) global.AudioSys.playMini(this.activeId); // musica del mini-gioco
             this._startLoop();
         },
 
@@ -1756,6 +1743,7 @@
             if (!this.instance || this.phase === 'done') return this.lastResult;
             this.phase = 'done';
             this.timeLeft = 0;
+            if (global.AudioSys && global.AudioSys.stop) global.AudioSys.stop(); // la musica tace, resta il suono di vittoria
             const raw = this.instance.score || 0;
             const bonusStars = clamp(3 + Math.round(raw / 3), 3, 15);
             const bonusScore = bonusStars * 25;
@@ -1775,6 +1763,7 @@
 
         close(skip = false) {
             this._stopLoop();
+            if (global.AudioSys && global.AudioSys.stop) global.AudioSys.stop();
             const id = this.activeId;
             const result = skip
                 ? { id, stars: 0, score: 0, skipped: true }

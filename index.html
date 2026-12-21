@@ -837,27 +837,188 @@
             }
         };
 
-        // --- AUDIO SYSTEM (Melodica/Flute + Walking Bass Synth) ---
+        // --- AUDIO SYSTEM (ukulele, marimba, basso, glockenspiel, shaker: tutto sintetizzato con Web Audio, nessun file) ---
+        // Brani ORIGINALI (non riprendono sigle o canzoni esistenti). Ogni brano è scritto a "gradi della scala":
+        // 8 note da croma per battuta; '.' pausa, '-' prolunga la nota, ' alza di un'ottava, , la abbassa.
+        const AUDIO_SCALE = [0, 2, 4, 5, 7, 9, 11];
+        const AUDIO_CHORDS = {
+            I: [0, [0, 4, 7]], ii: [2, [0, 3, 7]], iii: [4, [0, 3, 7]],
+            IV: [5, [0, 4, 7]], V: [7, [0, 4, 7]], vi: [9, [0, 3, 7]]
+        };
+        // form: [parte, strumento guida, da quale battuta entra la batteria]
+        //   m = marimba, mg = marimba + glockenspiel, w = fischio + arpeggio di marimba, g = glockenspiel
+        const AUDIO_SONGS = {
+            // 0: giardino di giorno (do maggiore, solare)
+            day: {
+                bpm: 112, swing: 0.22, lb: 72, seed: 11,
+                uke: 'D.DuuDu.', bass: 'r..fr.f.', shk: '31213121', kick: 'k...k...', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'I', 'IV', 'IV', 'I', 'vi', 'ii', 'V'],
+                        mel: ['3 3 5 . 3 1 . 3', '5 . 5 6 5 3 . .', '4 4 6 . 4 6 . 1\'', '6 . 4 6 4 . 1 .',
+                            '3 3 5 . 3 1 . 5', '6 . 6 5 3 . 6 .', '4 . 2 4 6 . 4 2', '5 . 7 . 5 . . .']
+                    },
+                    B: {
+                        prog: ['IV', 'V', 'I', 'vi', 'IV', 'V', 'I', 'I'],
+                        mel: ['6 6 1\' . 6 4 . 6', '7 7 2\' . 7 5 . 7', '5 5 1\' . 5 3 . 5', '6 . 3\' . 1\' . 6 .',
+                            '6 6 1\' . 6 4 . 1\'', '7 7 2\' . 7 5 . 2\'', '3\' . 1\' . 5 . 3 .', '1 . . . . . . .']
+                    },
+                    A2: {
+                        prog: ['I', 'I', 'IV', 'IV', 'I', 'vi', 'ii', 'V'],
+                        mel: ['3 3 5 . 3 1 . 3', '5 . 5 6 5 3 . .', '4 4 6 . 4 6 . 1\'', '6 . 4 6 4 . 1 .',
+                            '3 3 5 . 3 1 . 5', '6 . 6 5 3 . 6 .', '2 . 4 6 2\' . 6 4', '7 5 7 . 2\' . . .']
+                    }
+                },
+                form: [['A', 'm', 4], ['B', 'mg', 0], ['A2', 'w', 0], ['B', 'mg', 0]]
+            },
+            // 1: giardino al tramonto (fa maggiore, caldo e disteso)
+            sunset: {
+                bpm: 96, swing: 0.28, lb: 65, seed: 22,
+                uke: 'D..uD.u.', bass: 'r...f.r.', shk: '30213021', kick: 'k.......', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'iii', 'vi', 'IV', 'I', 'V', 'vi', 'IV'],
+                        mel: ['5 . . 3 5 . 6 5', '7 . 5 . 3 . . .', '6 . . 1\' 3\' . 1\' 6', '4 . 6 . 4 . . .',
+                            '5 . 6 5 3 . 5 .', '7 . 2\' . 7 . 5 .', '6 . 1\' . 3\' . 1\' 6', '6 . 4 . 1 . . .']
+                    },
+                    B: {
+                        prog: ['IV', 'I', 'V', 'vi', 'IV', 'I', 'V', 'I'],
+                        mel: ['6 . 1\' 6 4 . 6 .', '5 . 3 5 1\' . 5 .', '7 . 5 7 2\' . 7 .', '6 . 3 6 1\' . 3\' .',
+                            '6 . 1\' 6 4 . 1\' .', '5 . 3 5 1\' . 3\' .', '2\' . 7 . 5 . 7 .', '1\' . . . . . . .']
+                    },
+                    A2: {
+                        prog: ['I', 'iii', 'vi', 'IV', 'I', 'V', 'vi', 'IV'],
+                        mel: ['5 . . 3 5 . 6 5', '7 . 5 . 3 . . .', '6 . . 1\' 3\' . 1\' 6', '4 . 6 . 4 . . .',
+                            '5 . 6 5 3 . 5 .', '7 . 2\' . 7 . 5 .', '3\' . 1\' . 6 . 3 .', '4 . 6 . 1\' . . 6']
+                    }
+                },
+                form: [['A', 'm', 4], ['B', 'mg', 0], ['A2', 'w', 0], ['B', 'mg', 0]]
+            },
+            // 2: notte di lucciole (re maggiore, ninna nanna, più calma e dolce)
+            night: {
+                bpm: 80, swing: 0.15, lb: 62, seed: 33,
+                uke: 'a.bcb.c.', bass: 'r.......', shk: '20102010', kick: '........', brush: '........',
+                parts: {
+                    A: {
+                        prog: ['I', 'IV', 'I', 'vi', 'ii', 'V', 'I', 'V'],
+                        mel: ['3 . . . 5 . . 3', '4 . . . 6 . . 4', '5 . . 3 5 . 1\' .', '6 . . . 3\' . 1\' 6',
+                            '2 . . 4 6 . 4 .', '5 . . 7 5 . 2\' .', '3 . 5 . 3 . 1 .', '2 . . . 5 . . .']
+                    },
+                    B: {
+                        prog: ['IV', 'I', 'V', 'vi', 'IV', 'I', 'V', 'I'],
+                        mel: ['6 . 1\' . 6 . 4 .', '5 . 3 . 1 . 3 .', '7 . 2\' . 7 . 5 .', '6 . 3\' . 1\' . 6 .',
+                            '6 . 1\' . 6 . 4 .', '5 . 3 5 1\' . 5 .', '7 . 5 . 2\' . 7 .', '1\' . . . 5 . 3 .']
+                    },
+                    A2: {
+                        prog: ['I', 'IV', 'I', 'vi', 'ii', 'V', 'I', 'V'],
+                        mel: ['3 . . . 5 . . 3', '4 . . . 6 . . 4', '5 . . 3 5 . 1\' .', '6 . . . 3\' . 1\' 6',
+                            '2 . . 4 6 . 4 .', '5 . . 7 5 . 2\' .', '1\' . 5 . 3 . 5 .', '7 . . . 5 . . .']
+                    }
+                },
+                form: [['A', 'm', 8], ['B', 'mg', 0], ['A2', 'g', 8], ['B', 'mg', 0]]
+            },
+            // 3: giardino di primavera (sol maggiore, vivace)
+            spring: {
+                bpm: 126, swing: 0.2, lb: 67, seed: 44,
+                uke: 'D.DuD.Du', bass: 'r.frr.fo', shk: '32323232', kick: 'k...k...', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'V', 'vi', 'IV', 'I', 'V', 'IV', 'V'],
+                        mel: ['5 3 5 1\' 5 3 . 5', '7 5 7 2\' 7 5 . 7', '6 3 6 1\' 6 3 . 6', '4 6 1\' . 6 4 . 6',
+                            '5 3 5 1\' 5 3 1 3', '7 5 7 2\' 7 5 . 2\'', '1\' 6 4 6 1\' . 6 .', '5 . 7 5 2\' . . .']
+                    },
+                    B: {
+                        prog: ['I', 'vi', 'IV', 'V', 'I', 'vi', 'V', 'I'],
+                        mel: ['1\' . 1\' 5 3 . 5 1\'', '6 . 6 1\' 3\' . 1\' .', '6 . 6 4 1\' . 6 4', '7 . 7 5 2\' . 7 5',
+                            '1\' . 3\' 1\' 5 . 3 5', '6 . 1\' 3\' 6 . 3\' 1\'', '2\' 7 5 7 2\' . . .', '1\' . . 5 1\' . . .']
+                    },
+                    A2: {
+                        prog: ['I', 'V', 'vi', 'IV', 'I', 'V', 'IV', 'V'],
+                        mel: ['5 3 5 1\' 5 3 . 5', '7 5 7 2\' 7 5 . 7', '6 3 6 1\' 6 3 . 6', '4 6 1\' . 6 4 . 6',
+                            '5 3 5 1\' 5 3 1 3', '7 5 7 2\' 7 5 . 2\'', '6 4 6 1\' 3\' . 1\' 6', '7 2\' 7 5 2\' . . .']
+                    }
+                },
+                form: [['A', 'm', 4], ['B', 'mg', 0], ['A2', 'w', 0], ['B', 'mg', 0]]
+            },
+            // --- mini-giochi ---
+            dance: {
+                bpm: 124, swing: 0.18, lb: 69, seed: 55,
+                uke: 'D.DuD.Du', bass: 'r.fr.fr.', shk: '33233323', kick: 'k...k...', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'I', 'IV', 'IV', 'I', 'vi', 'V', 'V'],
+                        mel: ['5 . 5 3 5 . 1\' .', '3 . 5 3 1 . 3 .', '6 . 6 4 6 . 1\' .', '4 . 6 4 1 . 4 .',
+                            '5 . 5 3 5 . 3\' .', '1\' . 6 3 6 . 1\' .', '7 . 5 7 2\' . 7 .', '5 . 7 5 2 . . .']
+                    },
+                    B: {
+                        prog: ['IV', 'V', 'I', 'I'],
+                        mel: ['6 6 1\' 6 4 . 6 .', '7 7 2\' 7 5 . 7 .', '5 5 3\' 1\' 5 . 3 5', '1\' . . . 5 . 1\' .']
+                    }
+                },
+                form: [['A', 'm', 0], ['B', 'mg', 0], ['A', 'g', 0], ['B', 'w', 0]]
+            },
+            unicorse: {
+                bpm: 132, swing: 0.33, lb: 72, seed: 66,
+                uke: 'D.uD.uD.', bass: 'r.rr.rr.', shk: '20202020', kick: 'k...k...', brush: '........', wood: 'x.xx.xx.',
+                parts: {
+                    A: {
+                        prog: ['I', 'I', 'V', 'I', 'IV', 'I', 'V', 'I'],
+                        mel: ['5 . 3 5 1\' . 5 3', '5 . 3 5 1\' . . .', '7 . 5 7 2\' . 7 5', '5 . 3 5 1\' . . .',
+                            '6 . 4 6 1\' . 6 4', '5 . 3 5 1\' . 3\' .', '2\' . 7 5 7 . 2\' .', '1\' . . . . . . .']
+                    },
+                    B: {
+                        prog: ['IV', 'V', 'I', 'I'],
+                        mel: ['6 . 1\' 6 4 . 6 1\'', '7 . 2\' 7 5 . 7 2\'', '5 3\' 1\' 5 3 . 5 .', '1\' . . . 5 . 1\' .']
+                    }
+                },
+                form: [['A', 'm', 0], ['B', 'mg', 0], ['A', 'w', 0], ['B', 'mg', 0]]
+            },
+            floss: {
+                bpm: 116, swing: 0.2, lb: 64, seed: 77,
+                uke: 'D.xuD.xu', bass: 'r.f.r.f.', shk: '30303030', kick: 'k.......', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'V', 'vi', 'IV', 'I', 'V', 'IV', 'V'],
+                        mel: ['3 . 3 5 3 . 1 .', '7 . 7 2\' 7 . 5 .', '6 . 6 1\' 6 . 3 .', '4 . 4 6 4 . 1 .',
+                            '3 . 5 3 1\' . 5 .', '7 . 5 7 2\' . 7 .', '6 . 4 6 1\' . 6 .', '5 . . . 7 5 . .']
+                    },
+                    B: {
+                        prog: ['IV', 'V', 'I', 'I'],
+                        mel: ['6 . 1\' . 6 4 . 6', '7 . 2\' . 7 5 . 7', '3\' . 1\' . 5 . 3 5', '1\' . . . . . . .']
+                    }
+                },
+                form: [['A', 'm', 0], ['B', 'mg', 0], ['A', 'g', 0], ['B', 'w', 0]]
+            },
+            bins: {
+                bpm: 128, swing: 0.25, lb: 65, seed: 88,
+                uke: 'D.uDD.uD', bass: 'rfrfrfrf', shk: '32323232', kick: 'k.k.k.k.', brush: '..s...s.',
+                parts: {
+                    A: {
+                        prog: ['I', 'IV', 'I', 'V', 'I', 'IV', 'V', 'I'],
+                        mel: ['1 3 5 3 1 3 5 .', '4 6 1\' 6 4 6 1\' .', '5 3 1 3 5 . 3 .', '5 7 2\' 7 5 7 . .',
+                            '1 3 5 3 1\' . 5 .', '6 . 4 6 1\' . 6 .', '7 . 5 7 2\' . 7 5', '3 . 1 . . . . .']
+                    },
+                    B: {
+                        prog: ['vi', 'IV', 'V', 'I'],
+                        mel: ['6 . 3\' . 1\' 6 3 .', '4 . 6 . 1\' 6 4 .', '7 . 5 7 2\' . 7 .', '1\' . 5 . 3 . 1 .']
+                    }
+                },
+                form: [['A', 'm', 0], ['B', 'mg', 0], ['A', 'g', 0], ['B', 'w', 0]]
+            }
+        };
+        const AUDIO_WORLD_SONGS = ['day', 'sunset', 'night', 'spring'];
+        const AUDIO_MUSIC_GAIN = 0.35; // la musica resta di sottofondo (picco complessivo basso)
+        const audioMtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
         const AudioSys = {
             ctx: null,
             isOn: true,
-            tempo: 144,
-            pitch: 1,
             isPlaying: false,
+            songIdx: 0,        // brano del labirinto (uno per mondo)
+            want: null,        // cosa deve suonare quando non è muto: { id } (null = niente)
             timer: null,
-
-            melody: [
-                { n: 'E4', l: 0.5, b: 'C3' }, { n: 'G4', l: 0.5, b: 'G2' }, { n: 'C5', l: 1.0, b: 'C3' },
-                { n: 'E4', l: 0.5, b: 'G2' }, { n: 'G4', l: 0.5, b: 'C3' }, { n: 'C5', l: 1.0, b: 'E3' },
-                { n: 'F4', l: 0.5, b: 'F2' }, { n: 'A4', l: 0.5, b: 'C3' }, { n: 'C5', l: 1.0, b: 'F2' },
-                { n: 'F4', l: 0.5, b: 'C3' }, { n: 'A4', l: 0.5, b: 'F2' }, { n: 'C5', l: 1.0, b: 'A2' },
-                { n: 'D4', l: 0.5, b: 'G2' }, { n: 'G4', l: 0.5, b: 'D3' }, { n: 'B4', l: 1.0, b: 'G2' },
-                { n: 'D4', l: 0.5, b: 'D3' }, { n: 'G4', l: 0.5, b: 'B2' }, { n: 'B4', l: 1.0, b: 'G2' },
-                { n: 'C5', l: 0.5, b: 'C3' }, { n: 'B4', l: 0.5, b: 'B2' }, { n: 'A4', l: 0.5, b: 'A2' }, { n: 'G4', l: 0.5, b: 'G2' },
-                { n: 'F4', l: 0.5, b: 'F2' }, { n: 'E4', l: 0.5, b: 'E2' }, { n: 'D4', l: 0.5, b: 'G2' }, { n: 'C4', l: 0.5, b: 'C3' }
-            ],
-            noteIdx: 0,
-            nextTime: 0,
+            bus: null,
+            songs: AUDIO_SONGS,
 
             init() {
                 if (!this.ctx) {
@@ -866,18 +1027,36 @@
                 }
             },
 
-            // Uscita unica: volume generale più basso + limitatore morbido, così niente suoni forti o distorti
+            // Uscita unica: volume generale più basso + limitatore morbido + un velo di riverbero (volume basso)
             out() {
                 this.init();
                 if (!this.ctx) return null;
                 if (!this.master) {
-                    this.master = this.ctx.createGain();
+                    const ctx = this.ctx;
+                    this.master = ctx.createGain();
                     this.master.gain.value = 0.7;
-                    const lim = this.ctx.createDynamicsCompressor();
+                    const lim = ctx.createDynamicsCompressor();
                     lim.threshold.value = -14; lim.knee.value = 12; lim.ratio.value = 8;
                     lim.attack.value = 0.003; lim.release.value = 0.2;
                     this.master.connect(lim);
-                    lim.connect(this.ctx.destination);
+                    lim.connect(ctx.destination);
+                    // riverbero: impulso generato qui (rumore scurito che si spegne), nessun file
+                    const sr = ctx.sampleRate, len = Math.floor(sr * 1.3);
+                    const imp = ctx.createBuffer(2, len, sr);
+                    for (let ch = 0; ch < 2; ch++) {
+                        const d = imp.getChannelData(ch);
+                        let s = 777 + ch * 991, lp = 0;
+                        for (let i = 0; i < len; i++) {
+                            s = (s * 1664525 + 1013904223) >>> 0;
+                            lp += 0.35 * ((s / 2147483648 - 1) - lp);
+                            d[i] = lp * Math.pow(1 - i / len, 3) * Math.min(1, i / (sr * 0.01));
+                        }
+                    }
+                    const conv = ctx.createConvolver();
+                    conv.buffer = imp;
+                    const wet = ctx.createGain();
+                    wet.gain.value = 0.12;
+                    this.master.connect(conv); conv.connect(wet); wet.connect(lim);
                 }
                 return this.master;
             },
@@ -894,144 +1073,383 @@
                 if (icon) icon.innerText = this.isOn ? '🎵' : '🔇';
             },
 
-            playTone(midiName, len, when) {
-                if (!this.isOn || !this.ctx) return;
-                const freqs = { 'C4': 261.6, 'D4': 293.7, 'E4': 329.6, 'F4': 349.2, 'G4': 392.0, 'A4': 440.0, 'B4': 493.9, 'C5': 523.3 };
-                const f = freqs[midiName];
-                if (!f) return;
-
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                const t = when || this.ctx.currentTime;
-
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(f * this.pitch, t);
-
-                gain.gain.setValueAtTime(0.001, t);
-                gain.gain.linearRampToValueAtTime(0.10, t + 0.04);
-                gain.gain.linearRampToValueAtTime(0.001, t + len - 0.02);
-
-                osc.connect(gain);
-                gain.connect(this.out());
-                osc.start(t);
-                osc.stop(t + len);
+            // ---------- strumenti (tutti a sintesi, dest = nodo di uscita) ----------
+            _cache() { if (!Object.prototype.hasOwnProperty.call(this, '_c')) this._c = {}; return this._c; },
+            _noise() {
+                const c = this._cache();
+                if (!c.noise) {
+                    const sr = this.ctx.sampleRate, b = this.ctx.createBuffer(1, sr, sr), d = b.getChannelData(0);
+                    let s = 12345;
+                    for (let i = 0; i < sr; i++) { s = (s * 1664525 + 1013904223) >>> 0; d[i] = s / 2147483648 - 1; }
+                    c.noise = b;
+                }
+                return c.noise;
+            },
+            _noiseBurst(dest, t, dur, type, freq, q, peak) {
+                const ctx = this.ctx, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+                const c = this._cache();
+                c.nc = ((c.nc || 0) + 1) % 40;
+                src.buffer = this._noise();
+                f.type = type; f.frequency.value = freq; f.Q.value = q;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(peak, t + 0.004);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                src.connect(f); f.connect(g); g.connect(dest);
+                src.start(t, c.nc * 0.021); src.stop(t + dur + 0.02);
+            },
+            // corda pizzicata (Karplus-Strong calcolato qui in un buffer, niente AudioWorklet)
+            _ksBuffer(midi) {
+                const c = this._cache(), sr = this.ctx.sampleRate, key = sr + ':' + midi;
+                if (c[key]) return c[key];
+                const f = audioMtof(midi), N = Math.max(2, Math.round(sr / f)), len = Math.floor(sr * 1.4);
+                const ring = new Float32Array(N), data = new Float32Array(len);
+                let s = 4242 + midi * 31;
+                for (let i = 0; i < N; i++) { s = (s * 1664525 + 1013904223) >>> 0; ring[i] = s / 2147483648 - 1; }
+                for (let p = 0; p < 2; p++) for (let i = 0; i < N; i++) ring[i] = (ring[i] + ring[(i + 1) % N]) * 0.5;
+                let peak = 0.0001;
+                for (let i = 0, k = 0; i < len; i++, k = (k + 1) % N) {
+                    const y = ring[k];
+                    ring[k] = 0.4975 * (y + ring[(k + 1) % N]);
+                    data[i] = y; if (Math.abs(y) > peak) peak = Math.abs(y);
+                }
+                for (let i = 0; i < len; i++) data[i] /= peak;
+                const buf = this.ctx.createBuffer(1, len, sr);
+                buf.copyToChannel(data, 0);
+                buf.ksRate = N * f / sr;
+                c[key] = buf;
+                return buf;
+            },
+            _pluck(dest, t, midi, vel, dec) {
+                const ctx = this.ctx, src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+                dec = dec || 0.9;
+                const buf = this._ksBuffer(midi);
+                src.buffer = buf; src.playbackRate.value = buf.ksRate;
+                lp.type = 'lowpass'; lp.frequency.value = 3000;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel * 0.2, t + 0.002);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+                src.connect(lp); lp.connect(g); g.connect(dest);
+                src.start(t); src.stop(t + dec + 0.05);
+            },
+            _strum(dest, t, notes, down, vel, dec) {
+                const order = down ? notes : notes.slice().reverse();
+                order.forEach((m, i) => this._pluck(dest, t + i * (down ? 0.014 : 0.01), m, vel * (down ? 1 : 0.7), dec));
+            },
+            _partials(dest, t, f, parts, dec, vel) {
+                const ctx = this.ctx, g = ctx.createGain();
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel, t + 0.004);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+                g.connect(dest);
+                parts.forEach(([ratio, amp, k]) => {
+                    if (f * ratio > 9000) return;
+                    const o = ctx.createOscillator(), og = ctx.createGain();
+                    o.type = 'sine'; o.frequency.value = f * ratio;
+                    og.gain.setValueAtTime(amp, t);
+                    og.gain.exponentialRampToValueAtTime(0.0001, t + dec * k);
+                    o.connect(og); og.connect(g);
+                    o.start(t); o.stop(t + dec + 0.05);
+                });
+            },
+            // marimba: fondamentale + parziale a 4x (barra accordata) + colpetto di mazzuolo
+            _mar(dest, t, midi, dur, vel) {
+                const f = audioMtof(midi), dec = Math.max(0.22, Math.min(0.9, 190 / f));
+                this._partials(dest, t, f, [[1, 1, 1], [4, 0.22, 0.35], [10, 0.05, 0.12]], dec, vel * 0.2);
+                this._noiseBurst(dest, t, 0.012, 'bandpass', 1400, 1, vel * 0.015);
+            },
+            _glk(dest, t, midi, dur, vel) {
+                const f = audioMtof(midi);
+                this._partials(dest, t, f, [[1, 1, 1], [2.76, 0.16, 0.4], [5.4, 0.05, 0.2]], 0.9, vel * 0.09);
+            },
+            // basso "upright" morbido
+            _bass(dest, t, midi, dur, vel) {
+                const ctx = this.ctx, lp = ctx.createBiquadFilter();
+                lp.type = 'lowpass'; lp.frequency.value = 420; lp.Q.value = 0.5;
+                lp.connect(dest);
+                this._partials(lp, t, audioMtof(midi), [[1, 1, 1], [2, 0.35, 0.5], [3, 0.1, 0.3]], Math.max(0.3, Math.min(0.55, dur * 1.1)), vel * 0.3);
+            },
+            // fischio leggero con un po' di vibrato e fiato
+            _whistle(dest, t, midi, dur, vel) {
+                if (midi < 64) midi += 12;
+                while (midi > 88) midi -= 12;
+                const ctx = this.ctx, f = audioMtof(midi), o = ctx.createOscillator(), g = ctx.createGain();
+                const lfo = ctx.createOscillator(), lg = ctx.createGain();
+                o.type = 'sine'; o.frequency.value = f;
+                lfo.frequency.value = 5.2;
+                lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.01, t + Math.min(0.25, dur));
+                lfo.connect(lg); lg.connect(o.frequency);
+                const end = t + Math.max(0.12, dur);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel * 0.1, t + 0.05);
+                g.gain.setValueAtTime(vel * 0.1, Math.max(t + 0.05, end - 0.08));
+                g.gain.exponentialRampToValueAtTime(0.0001, end + 0.06);
+                o.connect(g); g.connect(dest);
+                o.start(t); lfo.start(t); o.stop(end + 0.1); lfo.stop(end + 0.1);
+                this._noiseBurst(dest, t, Math.max(0.12, dur), 'bandpass', f * 2, 3, vel * 0.012);
+            },
+            _shaker(dest, t, vel) { this._noiseBurst(dest, t, 0.07, 'bandpass', 5200, 0.8, vel * 0.05); },
+            _kick(dest, t, vel) {
+                const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.12);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel * 0.3, t + 0.006);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+                o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.25);
+            },
+            _brush(dest, t, vel) {
+                this._noiseBurst(dest, t, 0.13, 'bandpass', 2400, 0.7, vel * 0.06);
+                this._partials(dest, t, 190, [[1, 1, 1]], 0.08, vel * 0.05);
+            },
+            _wood(dest, t, vel) {
+                this._partials(dest, t, 760, [[1, 1, 1], [1.5, 0.3, 0.5]], 0.07, vel * 0.1);
+                this._noiseBurst(dest, t, 0.03, 'bandpass', 1800, 1.5, vel * 0.04);
+            },
+            // ottone/kazoo smussato: nessuna onda a dente di sega, filtro passa-basso e attacco morbido
+            _honk(dest, t, f, dur, vel) {
+                const ctx = this.ctx, lp = ctx.createBiquadFilter(), g = ctx.createGain();
+                lp.type = 'lowpass'; lp.frequency.setValueAtTime(700, t); lp.frequency.linearRampToValueAtTime(1000, t + 0.05); lp.Q.value = 0.6;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel * 0.12, t + 0.035);
+                g.gain.setValueAtTime(vel * 0.12, t + dur * 0.6);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                [['triangle', 1, 1], ['sine', 2, 0.4], ['sine', 1.006, 0.5]].forEach(([type, r, a]) => {
+                    const o = ctx.createOscillator(), og = ctx.createGain();
+                    o.type = type; o.frequency.setValueAtTime(f * r, t); o.frequency.linearRampToValueAtTime(f * r * 0.96, t + dur);
+                    og.gain.value = a;
+                    o.connect(og); og.connect(lp); o.start(t); o.stop(t + dur + 0.02);
+                });
+                lp.connect(g); g.connect(dest);
+            },
+            // "boing" morbido: seno che scivola, passato dal filtro
+            _glide(dest, t, f0, f1, dur, vel) {
+                const ctx = this.ctx, o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+                lp.type = 'lowpass'; lp.frequency.value = 1800;
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.linearRampToValueAtTime(vel * 0.3, t + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                o.connect(lp); lp.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.02);
             },
 
-            playBass(midiName, len, when) {
-                if (!this.isOn || !this.ctx) return;
-                const freqs = {
-                    'E2': 82.41, 'F2': 87.31, 'G2': 98.00, 'A2': 110.00, 'B2': 123.47,
-                    'C3': 130.81, 'D3': 146.83, 'E3': 164.81
+            // ---------- partitura: da testo a eventi per croma ----------
+            compile(sg) {
+                if (sg._cs) return sg._cs;
+                let seed = sg.seed || 1;
+                const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+                const steps = [];
+                const push = (s, ev) => { ev.v = (ev.v === undefined ? 1 : ev.v) * (0.92 + 0.16 * rnd()); (steps[s] = steps[s] || []).push(ev); };
+                const deg = tk => {
+                    const m = /^(\d)(['\u002c]*)$/.exec(tk);
+                    if (!m) throw new Error('nota non valida: ' + tk);
+                    let o = 0;
+                    for (const ch of m[2]) o += ch === "'" ? 1 : -1;
+                    return sg.lb + AUDIO_SCALE[+m[1] - 1] + 12 * o;
                 };
-                const f = freqs[midiName];
-                if (!f) return;
-
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                const t = when || this.ctx.currentTime;
-
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(f * this.pitch, t);
-
-                gain.gain.setValueAtTime(0.001, t);
-                gain.gain.linearRampToValueAtTime(0.08, t + 0.03);
-                gain.gain.linearRampToValueAtTime(0.001, t + len * 0.85);
-
-                osc.connect(gain);
-                gain.connect(this.out());
-                osc.start(t);
-                osc.stop(t + len);
+                let bar0 = 0;
+                const lb = sg.lb;
+                sg.form.forEach(([name, lead, drumsFrom], fi) => {
+                    const part = sg.parts[name];
+                    part.prog.forEach((cn, b) => {
+                        const base = (bar0 + b) * 8, chord = AUDIO_CHORDS[cn], rootMidi = lb + chord[0];
+                        const tones = chord[1].map(i => { let m = rootMidi + i; while (m < lb - 7) m += 12; while (m >= lb + 5) m -= 12; return m; }).sort((x, y) => x - y);
+                        const voic = tones.concat([tones[0] + 12]);
+                        const toks = part.mel[b].trim().split(/\s+/);
+                        for (let i = 0; i < 8;) {
+                            const tk = toks[i];
+                            if (tk === '.' || tk === '-') { i++; continue; }
+                            let len = 1;
+                            while (i + len < 8 && toks[i + len] === '-') len++;
+                            const m = deg(tk);
+                            if (lead === 'm' || lead === 'mg') push(base + i, { i: 'mar', n: m, d: len });
+                            if (lead === 'mg') push(base + i, { i: 'glk', n: m + 12, d: len, v: 0.55 });
+                            if (lead === 'g') { push(base + i, { i: 'glk', n: m + 12, d: len, v: 1 }); push(base + i, { i: 'mar', n: m, d: len, v: 0.45 }); }
+                            if (lead === 'w') push(base + i, { i: 'whi', n: m, d: len });
+                            i += len;
+                        }
+                        if (lead === 'w') for (let k = 0; k < 4; k++) push(base + k * 2, { i: 'mar', n: voic[k % 4], d: 2, v: 0.32 });
+                        const bassRoot = 36 + (rootMidi % 12);
+                        for (let k = 0; k < 8; k++) {
+                            const u = sg.uke[k];
+                            if (u === 'D' || u === 'u' || u === 'x') push(base + k, { i: 'uke', ns: voic, k: u, v: u === 'D' ? 0.85 : u === 'u' ? 0.55 : 0.45 });
+                            else if (u >= 'a' && u <= 'd') push(base + k, { i: 'pl', n: voic[u.charCodeAt(0) - 97], v: 0.8 });
+                            const bs = sg.bass[k];
+                            if (bs === 'r' || bs === 'f' || bs === 'o') push(base + k, { i: 'bas', n: bassRoot + (bs === 'f' ? 7 : bs === 'o' ? 12 : 0), d: 2, v: bs === 'r' ? 1 : 0.8 });
+                            if (fi > 0 || b >= drumsFrom) {
+                                const sh = +sg.shk[k]; if (sh > 0) push(base + k, { i: 'shk', v: sh / 3 });
+                                if (sg.kick[k] === 'k') push(base + k, { i: 'kick', v: 1 });
+                                if (sg.brush[k] === 's') push(base + k, { i: 'brs', v: 1 });
+                                if (sg.wood && sg.wood[k] === 'x') push(base + k, { i: 'wod', v: 1 });
+                            }
+                        }
+                    });
+                    bar0 += part.prog.length;
+                });
+                // piccolo rullo di glockenspiel che porta al giro successivo
+                push(bar0 * 8 - 2, { i: 'glk', n: lb + 16, d: 1, v: 0.9 });
+                push(bar0 * 8 - 1, { i: 'glk', n: lb + 19, d: 1, v: 0.9 });
+                const nSteps = bar0 * 8, eighth = 60 / sg.bpm / 2;
+                sg._cs = { steps, nSteps, eighth, seconds: nSteps * eighth };
+                return sg._cs;
+            },
+            stepTime(sg, t0, s) {
+                const e = 60 / sg.bpm / 2;
+                return t0 + (s >> 1) * 2 * e + (s & 1) * e * (1 + sg.swing);
+            },
+            _playStep(sg, step, t, dest) {
+                const cs = this.compile(sg), evs = cs.steps[step % cs.nSteps];
+                if (!evs) return;
+                const e = cs.eighth;
+                evs.forEach(ev => {
+                    switch (ev.i) {
+                        case 'mar': this._mar(dest, t, ev.n, ev.d * e, ev.v); break;
+                        case 'glk': this._glk(dest, t, ev.n, ev.d * e, ev.v); break;
+                        case 'whi': this._whistle(dest, t, ev.n, ev.d * e, ev.v); break;
+                        case 'bas': this._bass(dest, t, ev.n, ev.d * e, ev.v); break;
+                        case 'uke': this._strum(dest, t, ev.ns, ev.k !== 'u', ev.v, ev.k === 'x' ? 0.09 : 0.9); break;
+                        case 'pl': this._pluck(dest, t, ev.n, ev.v, 1.1); break;
+                        case 'shk': this._shaker(dest, t, ev.v); break;
+                        case 'kick': this._kick(dest, t, ev.v); break;
+                        case 'brs': this._brush(dest, t, ev.v); break;
+                        case 'wod': this._wood(dest, t, ev.v); break;
+                    }
+                });
+            },
+            // disegna tutto il brano (per i test offline e l'ascolto di prova)
+            renderSong(sg, seconds, t0, out) {
+                const cs = this.compile(sg);
+                const dest = this.ctx.createGain();
+                dest.gain.value = AUDIO_MUSIC_GAIN;
+                dest.connect(out);
+                for (let s = 0; ; s++) {
+                    const t = this.stepTime(sg, t0, s);
+                    if (t - t0 >= seconds) break;
+                    this._playStep(sg, s, t, dest);
+                }
+                return cs;
             },
 
-            start() {
+            // ---------- riproduzione con look-ahead sul clock dell'AudioContext ----------
+            _songFor(want) { return AUDIO_SONGS[want.id]; },
+            _begin() {
                 this.init();
-                if (!this.ctx) return;
+                if (!this.ctx || !this.want) return;
                 if (this.ctx.state === 'suspended') this.ctx.resume();
-                clearTimeout(this.timer);
+                this._halt();
+                this.songCur = this._songFor(this.want);
+                this.songId = this.want.id;
+                this.bus = this.ctx.createGain();
+                this.bus.gain.value = AUDIO_MUSIC_GAIN;
+                this.bus.connect(this.out());
                 this.isPlaying = true;
-                this.noteIdx = 0;
-                this.nextTime = this.ctx.currentTime + 0.05;
-                this.schedule();
+                this.step = 0;
+                this.t0 = this.ctx.currentTime + 0.08;
+                this._tick();
             },
-
-            stop() {
+            _tick() {
+                if (!this.isPlaying || !this.isOn || !this.ctx) return;
+                const sg = this.songCur, now = this.ctx.currentTime;
+                for (let guard = 0; guard < 64; guard++) {
+                    const t = this.stepTime(sg, this.t0, this.step);
+                    if (t >= now + 0.25) break;
+                    if (t >= now - 0.03) this._playStep(sg, this.step, t, this.bus); // se siamo in ritardo salta, non accumula
+                    this.step++;
+                }
+                this.timer = setTimeout(() => this._tick(), 40);
+            },
+            // ferma subito: le note già programmate nel futuro non restano appese (bus azzerato e staccato)
+            _halt() {
                 this.isPlaying = false;
                 clearTimeout(this.timer);
+                const bus = this.bus;
+                this.bus = null;
+                if (bus && this.ctx) {
+                    try {
+                        bus.gain.cancelScheduledValues(this.ctx.currentTime);
+                        bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+                    } catch (_) { }
+                    setTimeout(() => { try { bus.disconnect(); } catch (_) { } }, 400);
+                }
             },
-
+            // musica del labirinto del mondo corrente
+            start() {
+                const id = AUDIO_WORLD_SONGS[this.songIdx % AUDIO_WORLD_SONGS.length];
+                if (this.isPlaying && this.songId === id && this.want && this.want.id === id) return;
+                this.want = { id };
+                if (this.isOn) this._begin();
+            },
+            // musica di un mini-gioco ('dance', 'unicorse', 'floss', 'bins')
+            playMini(id) {
+                if (!AUDIO_SONGS[id]) return;
+                this.want = { id };
+                if (this.isOn) this._begin();
+            },
+            stop() {
+                this.want = null;
+                this._hiddenHalt = false;
+                this._halt();
+            },
             toggle() {
                 this.isOn = !this.isOn;
                 this.updateUi();
                 try { localStorage.setItem('bluey_audio_muted', this.isOn ? '0' : '1'); } catch (_) { }
 
                 if (this.isOn) {
-                    if (Game.active && !Game.paused) this.start();
+                    if (this.want) this._begin();
+                    else if (Game.active && !Game.paused && !(window.MiniGames && MiniGames.isOpen())) this.start();
                 } else {
-                    clearTimeout(this.timer);
+                    this._halt();
                 }
             },
+            // scheda in background: la musica tace e, al ritorno, riparte se serviva ancora
+            pauseHidden() { if (this.isPlaying) { this._hiddenHalt = true; this._halt(); } },
+            resumeHidden() { if (this._hiddenHalt) { this._hiddenHalt = false; if (this.want && this.isOn) this._begin(); } },
 
-            schedule() {
-                if (!this.isPlaying || !this.isOn || !this.ctx) return;
-                const beatSec = 60 / this.tempo;
-                while (this.nextTime < this.ctx.currentTime + 0.12) {
-                    const n = this.melody[this.noteIdx];
-                    const dur = n.l * beatSec;
-                    this.playTone(n.n, dur, this.nextTime);
-                    if (n.b) this.playBass(n.b, dur, this.nextTime);
-                    this.nextTime += dur;
-                    this.noteIdx = (this.noteIdx + 1) % this.melody.length;
-                }
-                this.timer = setTimeout(() => this.schedule(), 25);
-            },
-
+            // ---------- effetti ----------
             sfx(type, step) {
                 if (!this.ctx || !this.isOn) return;
                 if (this.ctx.state === 'suspended') this.ctx.resume();
-                const t = this.ctx.currentTime;
-                const note = (freq, start, len, vol, wave) => {
-                    const o = this.ctx.createOscillator();
-                    const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.out());
-                    o.type = wave || 'triangle';
-                    o.frequency.setValueAtTime(freq, start);
-                    g.gain.setValueAtTime(vol, start);
-                    g.gain.linearRampToValueAtTime(0.001, start + len);
-                    o.start(start); o.stop(start + len);
-                };
-
+                this._sfx(type, step, this.ctx.currentTime + 0.01, this.out());
+            },
+            _sfx(type, step, t, out) {
+                const dest = this.ctx.createGain();
+                dest.gain.value = 0.7;
+                dest.connect(out);
+                const run = (notes, gap, fn) => notes.forEach((n, i) => fn(t + i * gap, n, i));
+                const LADDER = [72, 74, 76, 79, 81, 84, 86, 88];
                 if (type === 'POP') {
-                    const o = this.ctx.createOscillator();
-                    const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.out());
-                    o.type = 'sine';
-                    const m = [1, 1.125, 1.25, 1.5, 1.667][(step || 0) % 5];
-                    o.frequency.setValueAtTime(500 * m, t);
-                    o.frequency.exponentialRampToValueAtTime(880 * m, t + 0.07);
-                    g.gain.setValueAtTime(0.08, t);
-                    g.gain.linearRampToValueAtTime(0.001, t + 0.08);
-                    o.start(t); o.stop(t + 0.08);
+                    const n = LADDER[(step || 0) % LADDER.length];
+                    this._mar(dest, t, n, 0.2, 0.9); this._glk(dest, t, n + 12, 0.2, 0.25);
                 } else if (type === 'POWER') {
-                    const o = this.ctx.createOscillator();
-                    const g = this.ctx.createGain();
-                    o.connect(g); g.connect(this.out());
-                    o.type = 'triangle';
-                    o.frequency.setValueAtTime(660, t);
-                    o.frequency.linearRampToValueAtTime(1320, t + 0.35);
-                    g.gain.setValueAtTime(0.13, t);
-                    g.gain.linearRampToValueAtTime(0.001, t + 0.38);
-                    o.start(t); o.stop(t + 0.38);
+                    run([67, 71, 74, 79, 83, 86], 0.06, (tt, n, i) => { this._mar(dest, tt, n, 0.2, 0.7); if (i > 2) this._glk(dest, tt, n + 12, 0.2, 0.4); });
                 } else if (type === 'TAG') {
-                    [659.25, 987.77].forEach((freq, i) => note(freq, t + i * 0.07, 0.16, 0.14));
+                    run([76, 83], 0.07, (tt, n) => { this._mar(dest, tt, n, 0.2, 0.9); this._glk(dest, tt, n + 12, 0.2, 0.3); });
                 } else if (type === 'BONUS') {
-                    [523.25, 659.25, 783.99].forEach((freq, i) => note(freq, t + i * 0.06, 0.18, 0.13, 'sine'));
+                    this._strum(dest, t, [60, 64, 67, 72], true, 0.9, 0.7);
+                    run([84, 88], 0.06, (tt, n) => this._glk(dest, tt + 0.05, n, 0.2, 0.7));
                 } else if (type === 'WIN') {
-                    [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((freq, i) => note(freq, t + i * 0.11, 0.28, 0.14));
+                    run([72, 76, 79, 84, 79, 84, 88], 0.11, (tt, n, i) => { this._mar(dest, tt, n, 0.2, 0.8); this._glk(dest, tt, n + 12, 0.2, 0.35); });
+                    this._strum(dest, t + 0.77, [60, 64, 67, 72], true, 1, 1.0);
+                    this._bass(dest, t + 0.77, 36, 0.6, 0.9);
                 } else if (type === 'LOSE') {
-                    // soft, gentle "oops" instead of a harsh sound
-                    [392.0, 349.23, 329.63, 261.63].forEach((freq, i) => note(freq, t + i * 0.11, 0.22, 0.10));
+                    // un "oh" dolce e basso, niente di brusco
+                    run([67, 65, 64, 60], 0.14, (tt, n) => this._mar(dest, tt, n, 0.3, 0.55));
                 } else if (type === 'UNLOCK') {
-                    [784, 988, 1175, 1568].forEach((freq, i) => note(freq, t + i * 0.08, 0.3, 0.12, 'sine'));
+                    run([79, 83, 86, 91], 0.08, (tt, n) => { this._glk(dest, tt, n, 0.3, 0.8); this._mar(dest, tt, n - 12, 0.2, 0.4); });
+                } else if (type === 'M_POP') {
+                    this._mar(dest, t, 81, 0.15, 0.9); this._glk(dest, t, 93, 0.1, 0.2);
+                } else if (type === 'M_BOING') {
+                    this._glide(dest, t, 240, 520, 0.19, 0.9);
+                } else if (type === 'M_GIGGLE') {
+                    run([84, 88], 0.075, (tt, n) => this._mar(dest, tt, n, 0.1, 0.6));
+                } else if (type === 'M_STAR') {
+                    run([79, 83, 86], 0.055, (tt, n) => { this._glk(dest, tt, n, 0.2, 0.8); this._mar(dest, tt, n - 12, 0.1, 0.4); });
+                } else if (type === 'M_HONK') {
+                    this._honk(dest, t, 196, 0.2, 0.9); this._honk(dest, t + 0.22, 200, 0.26, 0.9);
+                } else if (type === 'M_WIN') {
+                    run([72, 76, 79, 84], 0.09, (tt, n) => { this._mar(dest, tt, n, 0.2, 0.9); this._glk(dest, tt, n + 12, 0.2, 0.4); });
+                    this._strum(dest, t + 0.36, [60, 64, 67, 72], true, 0.9, 0.9);
                 }
             }
         };
@@ -1276,8 +1694,7 @@
                 this.world = WORLDS[Math.floor((level - 1) / 3) % WORLDS.length];
                 this.map = buildMaze(HALF_MAZES[(level - 1) % HALF_MAZES.length]);
                 GfxEngine.init(this.canvas, this.map, ts, this.world);
-                AudioSys.tempo = this.world.tempo;
-                AudioSys.pitch = this.world.pitch;
+                AudioSys.songIdx = Math.max(0, WORLDS.indexOf(this.world)); // un brano diverso per ogni mondo
                 if (AudioSys.isOn && AudioSys.isPlaying) AudioSys.start();
 
                 this.spawnItemsForLevel();
@@ -2302,7 +2719,10 @@
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) {
                 if (Game.active && Game.mode === 'play' && !Game.paused) Game.togglePause();
+                AudioSys.pauseHidden();
                 Profile.save();
+            } else {
+                AudioSys.resumeHidden();
             }
         });
         window.addEventListener('pagehide', () => Profile.save());
