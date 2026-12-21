@@ -467,20 +467,27 @@
             const isFrightened = opts.mode === 'frightened';
             const isEaten = opts.mode === 'eaten';
             const isMoving = !!opts.isMoving;
-            const facing = (opts.facing === -1) ? -1 : 1;
+            const facing = typeof opts.facing === 'number' ? Math.max(-1, Math.min(1, opts.facing)) : 1; // puo' essere un valore intermedio durante il giro
+            const mv = typeof opts.moveAmt === 'number' ? opts.moveAmt : (isMoving ? 1 : 0); // 0 fermo ... 1 in cammino, con passaggio morbido
             const baseScale = opts.baseScale || 1;
 
             const spriteKey = (isFrightened && isAdult) ? `${keyLower}_scared` : keyLower;
             const img = AssetStore.get(spriteKey) || AssetStore.get(keyLower);
 
             const charH = 126 * meta.aspectScale * baseScale;
+            // Passo da cartone: rimbalzo con atterraggio "schiacciato" e slancio in aria; fermo -> respiro lento
+            const phase = time * 9.5;
+            const bounce = Math.abs(Math.sin(phase));
             const hop = isFrightened
                 ? Math.abs(Math.sin(time * 14)) * 5 * baseScale
-                : (isMoving ? Math.abs(Math.sin(time * 9.5)) * 7 * baseScale : Math.sin(time * 3) * 1.5 * baseScale);
+                : (Math.pow(bounce, 0.75) * 7 * mv + Math.sin(time * 3) * 1.5 * (1 - mv)) * baseScale;
             const waddle = isFrightened
                 ? Math.sin(time * 26) * 0.06
-                : (isMoving ? Math.sin(time * 9.5) * 0.05 : 0);
-            const sq = isMoving ? Math.sin(time * 19) * 0.045 : Math.sin(time * 3) * 0.015;
+                : Math.sin(phase) * 0.05 * mv;
+            const land = Math.max(0, 0.3 - bounce) / 0.3;
+            const sq = isFrightened
+                ? Math.sin(time * 19) * 0.045
+                : (land * 0.06 - bounce * 0.025) * mv + Math.sin(time * 3) * 0.015 * (1 - mv);
 
             ctx.save();
             // Grounded elliptical shadow (positioned at character feet y = +38 * baseScale)
@@ -1128,7 +1135,8 @@
                     this.characters.drawHeeler(ctx, state.playerChar, state.time, {
                         costume: state.costume,
                         mode: 'normal',
-                        facing: state.player.facing,
+                        facing: state.player.faceR !== undefined ? state.player.faceR : state.player.facing,
+                        moveAmt: state.player.mvR,
                         isMoving: !!state.player.isMoving,
                         baseScale: charScale
                     });
@@ -1146,7 +1154,8 @@
                         this.characters.drawHeeler(ctx, en.type, state.time, {
                             mode: en.mode || 'normal',
                             flashing: state.powerTimer > 0 && state.powerTimer <= 2.0,
-                            facing: en.facing,
+                            facing: en.faceR !== undefined ? en.faceR : en.facing,
+                            moveAmt: en.mvR,
                             isMoving: en.state !== 'inHouse',
                             baseScale: charScale
                         });
